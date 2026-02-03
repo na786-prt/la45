@@ -166,13 +166,13 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.safeArea}>
         {/* Cyberpunk Header */}
         <LinearGradient
-          colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+          colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.header}
         >
           <TouchableOpacity style={styles.menuButton}>
-            <Ionicons name="menu-outline" size={28} color="#00F5FF" />
+            <Ionicons name="menu-outline" size={28} color="#FFD700" />
           </TouchableOpacity>
           
           <Animated.View style={{ opacity: glowIntensity }}>
