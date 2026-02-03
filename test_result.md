@@ -375,14 +375,14 @@ frontend:
 
 metadata:
   created_by: "main_agent"
-  version: "1.3"
-  test_sequence: 4
+  version: "1.4"
+  test_sequence: 5
   run_ui: true
 
 test_plan:
   current_focus:
-    - "P0 Bet Confirmation Modal"
-    - "P0 Bet Receipt Screen"
+    - "Enhanced Admin Reports with Filters and Download"
+    - "Enhanced Admin Reports UI with Black & Gold Theme"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
