@@ -11,9 +11,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import api from '../utils/api';
 import { useAuthStore } from '../store/authStore';
+import useCustomFonts from '../hooks/useFonts';
 
 interface Game {
   _id: string;
