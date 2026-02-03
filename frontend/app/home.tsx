@@ -429,6 +429,9 @@ const styles = StyleSheet.create({
   menuButton: {
     padding: 8,
   },
+  resultsButton: {
+    padding: 8,
+  },
   logo: {
     fontSize: 24,
     fontWeight: 'bold',
