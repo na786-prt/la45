@@ -385,7 +385,7 @@ export default function AuthScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0E27',
+    backgroundColor: '#000000',
   },
   scrollContent: {
     flexGrow: 1,
@@ -399,16 +399,16 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: '#FF006E',
+    color: '#FFD700',
     letterSpacing: 4,
-    textShadowColor: '#FF006E',
+    textShadowColor: '#FFD700',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 20,
     marginBottom: 8,
   },
   tagline: {
     fontSize: 12,
-    color: '#00F5FF',
+    color: '#D4AF37',
     letterSpacing: 2,
   },
   formCard: {
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.5)',
+    borderColor: 'rgba(212, 175, 55, 0.5)',
   },
   gradient: {
     padding: 24,
@@ -427,27 +427,27 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#FF006E',
+    color: '#FFD700',
     letterSpacing: 2,
     marginBottom: 8,
   },
   stepDesc: {
     fontSize: 13,
-    color: '#00F5FF',
+    color: '#D4AF37',
     marginBottom: 24,
   },
   input: {
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(26, 26, 26, 0.8)',
     borderWidth: 2,
-    borderColor: '#00F5FF',
+    borderColor: '#FFD700',
     borderRadius: 8,
     padding: 16,
     fontSize: 18,
-    color: '#00F5FF',
+    color: '#FFD700',
     marginBottom: 16,
     textAlign: 'center',
     letterSpacing: 4,
-    shadowColor: '#00F5FF',
+    shadowColor: '#FFD700',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
     shadowRadius: 10,
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#000000',
     letterSpacing: 2,
   },
   backButton: {
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 12,
-    color: '#666',
+    color: '#888888',
     letterSpacing: 1,
   },
 });
