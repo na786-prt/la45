@@ -508,7 +508,7 @@ export default function WalletScreen() {
           <BlurView intensity={30} tint="dark" style={styles.modalBlur}>
             <View style={styles.modalContent}>
               <LinearGradient
-                colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+                colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']}
                 style={styles.modalGradient}
               >
                 <Text style={[styles.modalTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
