@@ -306,6 +306,113 @@ async def get_transactions(user = Depends(get_current_user)):
     transactions = await db.transactions.find({"user_id": user['_id']}).sort("created_at", -1).limit(50).to_list(50)
     return [serialize_doc(t) for t in transactions]
 
+# New Wallet Endpoints
+@api_router.get("/wallet/upi-settings")
+async def get_upi_settings():
+    """Get admin UPI settings for deposits"""
+    settings = await db.upi_settings.find_one({"_id": "admin_upi"})
+    if settings:
+        return {
+            "upi_id": settings.get('upi_id'),
+            "upi_qr_base64": settings.get('upi_qr_base64')
+        }
+    return {"upi_id": None, "upi_qr_base64": None}
+
+@api_router.post("/wallet/deposit-request")
+async def create_deposit_request(request: DepositRequest, user = Depends(get_current_user)):
+    """Create a deposit request"""
+    if request.amount < 300:
+        raise HTTPException(status_code=400, detail="Minimum deposit is ₹300")
+    
+    deposit_req = {
+        "user_id": user['_id'],
+        "mobile": user['mobile'],
+        "amount": request.amount,
+        "utr_number": request.utr_number,
+        "status": "pending",
+        "created_at": datetime.utcnow()
+    }
+    result = await db.deposit_requests.insert_one(deposit_req)
+    
+    return {"success": True, "request_id": str(result.inserted_id), "message": "Deposit request submitted. Admin will approve soon."}
+
+@api_router.get("/wallet/saved-details")
+async def get_saved_withdrawal_details(user = Depends(get_current_user)):
+    """Get saved withdrawal details"""
+    details = await db.saved_withdrawal_details.find_one({"user_id": user['_id']})
+    if details:
+        return serialize_doc(details)
+    return None
+
+@api_router.post("/wallet/withdraw-request")
+async def create_withdrawal_request(request: WithdrawRequest, user = Depends(get_current_user)):
+    """Create a withdrawal request"""
+    if request.amount < 300:
+        raise HTTPException(status_code=400, detail="Minimum withdrawal is ₹300")
+    
+    # Calculate 3% fee
+    fee = request.amount * 0.03
+    total_deduction = request.amount + fee
+    
+    if total_deduction > user['wallet_balance']:
+        raise HTTPException(status_code=400, detail=f"Insufficient balance. Need ₹{total_deduction:.2f} (including 3% fee)")
+    
+    # Validate based on withdraw type
+    if request.withdraw_type == 'upi':
+        if not request.upi_id:
+            raise HTTPException(status_code=400, detail="UPI ID required")
+    elif request.withdraw_type == 'bank':
+        if not request.account_number or not request.ifsc_code or not request.account_holder_name:
+            raise HTTPException(status_code=400, detail="Account number, IFSC code, and account holder name required")
+    else:
+        raise HTTPException(status_code=400, detail="Invalid withdrawal type")
+    
+    # Save details if requested
+    if request.save_details:
+        await db.saved_withdrawal_details.update_one(
+            {"user_id": user['_id']},
+            {"$set": {
+                "user_id": user['_id'],
+                "withdraw_type": request.withdraw_type,
+                "upi_id": request.upi_id,
+                "account_number": request.account_number,
+                "ifsc_code": request.ifsc_code,
+                "account_holder_name": request.account_holder_name,
+                "updated_at": datetime.utcnow()
+            }},
+            upsert=True
+        )
+    
+    # Create withdrawal request
+    withdrawal_req = {
+        "user_id": user['_id'],
+        "mobile": user['mobile'],
+        "amount": request.amount,
+        "fee": fee,
+        "total_deduction": total_deduction,
+        "withdraw_type": request.withdraw_type,
+        "upi_id": request.upi_id,
+        "account_number": request.account_number,
+        "ifsc_code": request.ifsc_code,
+        "account_holder_name": request.account_holder_name,
+        "status": "pending",
+        "created_at": datetime.utcnow()
+    }
+    result = await db.withdrawal_requests.insert_one(withdrawal_req)
+    
+    return {"success": True, "request_id": str(result.inserted_id), "fee": fee, "total_deduction": total_deduction, "message": "Withdrawal request submitted. Admin will process soon."}
+
+@api_router.get("/wallet/pending-requests")
+async def get_pending_requests(user = Depends(get_current_user)):
+    """Get user's pending deposit/withdrawal requests"""
+    deposits = await db.deposit_requests.find({"user_id": user['_id'], "status": "pending"}).to_list(10)
+    withdrawals = await db.withdrawal_requests.find({"user_id": user['_id'], "status": "pending"}).to_list(10)
+    
+    return {
+        "deposits": [serialize_doc(d) for d in deposits],
+        "withdrawals": [serialize_doc(w) for w in withdrawals]
+    }
+
 # Games Endpoints
 @api_router.get("/games/active")
 async def get_active_games(user = Depends(get_current_user)):
