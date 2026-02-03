@@ -3,10 +3,14 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import api from '../utils/api';
+import useCustomFonts from '../hooks/useFonts';
 
 export default function ResultsScreen() {
   const router = useRouter();
+  const fontsLoaded = useCustomFonts();
   const [results, setResults] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
