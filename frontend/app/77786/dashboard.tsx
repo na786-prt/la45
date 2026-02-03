@@ -192,7 +192,7 @@ export default function AdminDashboard() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0E27',
+    backgroundColor: '#000000',
   },
   header: {
     flexDirection: 'row',
@@ -200,16 +200,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
+    borderBottomColor: 'rgba(212, 175, 55, 0.3)',
   },
   title: {
     fontSize: 18,
-    color: '#FF006E',
+    color: '#FFD700',
     letterSpacing: 1.5,
   },
   subtitle: {
     fontSize: 12,
-    color: '#00F5FF',
+    color: '#D4AF37',
     marginTop: 4,
     letterSpacing: 1,
   },
@@ -228,16 +228,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '48%',
     borderWidth: 1,
-    borderColor: 'rgba(0, 245, 255, 0.25)',
+    borderColor: 'rgba(255, 215, 0, 0.25)',
   },
   statValue: {
     fontSize: 20,
-    color: '#fff',
+    color: '#FFD700',
     marginTop: 8,
   },
   statLabel: {
     fontSize: 12,
-    color: '#00F5FF',
+    color: '#D4AF37',
     marginTop: 4,
   },
   section: {
@@ -245,19 +245,19 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 14,
-    color: '#FF006E',
+    color: '#FFD700',
     marginBottom: 12,
     letterSpacing: 2,
   },
   actionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(26,26,26,0.8)',
     padding: 16,
     borderRadius: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.4)',
+    borderColor: 'rgba(212, 175, 55, 0.4)',
   },
   actionIcon: {
     width: 48,
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(0, 245, 255, 0.3)',
+    borderColor: 'rgba(255, 215, 0, 0.3)',
   },
   actionContent: {
     flex: 1,
@@ -275,11 +275,11 @@ const styles = StyleSheet.create({
   },
   actionTitle: {
     fontSize: 15,
-    color: '#fff',
+    color: '#FFFDD0',
   },
   actionDesc: {
     fontSize: 11,
-    color: '#999',
+    color: '#888',
     marginTop: 2,
   },
 });
