@@ -374,7 +374,7 @@ export default function HomeScreen() {
                         <Ionicons 
                           name={isOpen ? "chevron-forward" : "lock-closed-outline"} 
                           size={20} 
-                          color={isOpen ? "#00F5FF" : "#666"} 
+                          color={isOpen ? "#FFD700" : "#555"} 
                           style={{ marginTop: 8 }}
                         />
                       </View>
