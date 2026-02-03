@@ -151,7 +151,7 @@ export default function HomeScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.maintenanceContainer}>
-          <Ionicons name="construct" size={64} color="#00F5FF" />
+          <Ionicons name="construct" size={64} color="#FFD700" />
           <Text style={[styles.maintenanceTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
             SYSTEM MAINTENANCE
           </Text>
