@@ -103,44 +103,6 @@ export default function BetScreen() {
     setTimeRemaining(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
   };
 
-  const openKeypad = (position: string, currentValue: string, maxDigits: number) => {
-    setCurrentInput({ position, value: currentValue, maxDigits });
-    setShowKeypad(true);
-  };
-
-  const handleKeypadInput = (digit: string) => {
-    if (!currentInput) return;
-    
-    const newValue = currentInput.value + digit;
-    if (newValue.length <= currentInput.maxDigits) {
-      setCurrentInput({ ...currentInput, value: newValue });
-    }
-  };
-
-  const handleKeypadBackspace = () => {
-    if (!currentInput) return;
-    setCurrentInput({ ...currentInput, value: currentInput.value.slice(0, -1) });
-  };
-
-  const handleKeypadDone = () => {
-    if (!currentInput) return;
-    
-    const { position, value } = currentInput;
-    
-    switch (position) {
-      case 'singleA': setSingleA(value); break;
-      case 'singleB': setSingleB(value); break;
-      case 'singleC': setSingleC(value); break;
-      case 'doubleAB': setDoubleAB(value); break;
-      case 'doubleBC': setDoubleBC(value); break;
-      case 'doubleAC': setDoubleAC(value); break;
-      case 'tripleABC': setTripleABC(value); break;
-    }
-    
-    setShowKeypad(false);
-    setCurrentInput(null);
-  };
-
   const adjustQuantity = (position: string, delta: number) => {
     const adjust = (current: number) => Math.max(1, Math.min(100, current + delta));
     
