@@ -556,7 +556,7 @@ export default function WalletScreen() {
                     )}
 
                     <View style={styles.instructionBox}>
-                      <Ionicons name="information-circle" size={20} color="#00F5FF" />
+                      <Ionicons name="information-circle" size={20} color="#D4AF37" />
                       <Text style={styles.instructionText}>
                         1. Copy UPI ID or scan QR{'\n'}
                         2. Pay using any UPI app{'\n'}
