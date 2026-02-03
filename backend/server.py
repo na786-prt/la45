@@ -256,51 +256,6 @@ async def get_me(user = Depends(get_current_user)):
 async def get_balance(user = Depends(get_current_user)):
     return {"balance": user['wallet_balance']}
 
-@api_router.post("/wallet/add-money")
-async def add_money(request: AddMoneyRequest, user = Depends(get_current_user)):
-    control = await db.app_control.find_one({"_id": "status"})
-    if not control.get('walletEnabled'):
-        raise HTTPException(status_code=403, detail="Wallet operations are disabled")
-    
-    if request.amount < 10:
-        raise HTTPException(status_code=400, detail="Minimum amount is ₹10")
-    
-    transaction = {
-        "user_id": user['_id'],
-        "type": "add_money",
-        "amount": request.amount,
-        "status": "pending",
-        "upi_ref": request.upi_ref,
-        "upi_screenshot_base64": request.upi_screenshot_base64,
-        "created_at": datetime.utcnow()
-    }
-    result = await db.transactions.insert_one(transaction)
-    
-    return {"success": True, "transaction_id": str(result.inserted_id), "message": "Request submitted. Awaiting admin approval."}
-
-@api_router.post("/wallet/withdraw")
-async def withdraw_money(request: WithdrawRequest, user = Depends(get_current_user)):
-    control = await db.app_control.find_one({"_id": "status"})
-    if not control.get('withdrawEnabled'):
-        raise HTTPException(status_code=403, detail="Withdrawals are disabled")
-    
-    if request.amount > user['wallet_balance']:
-        raise HTTPException(status_code=400, detail="Insufficient balance")
-    
-    if request.amount < 100:
-        raise HTTPException(status_code=400, detail="Minimum withdrawal is ₹100")
-    
-    transaction = {
-        "user_id": user['_id'],
-        "type": "withdraw",
-        "amount": request.amount,
-        "status": "pending",
-        "created_at": datetime.utcnow()
-    }
-    result = await db.transactions.insert_one(transaction)
-    
-    return {"success": True, "transaction_id": str(result.inserted_id), "message": "Withdrawal request submitted."}
-
 @api_router.get("/wallet/transactions")
 async def get_transactions(user = Depends(get_current_user)):
     transactions = await db.transactions.find({"user_id": user['_id']}).sort("created_at", -1).limit(50).to_list(50)
