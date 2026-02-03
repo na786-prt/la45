@@ -500,7 +500,8 @@ export default function BetScreen() {
                         <Ionicons name=\"close-circle\" size={18} color=\"#FF006E\" />
                       </TouchableOpacity>
                     </View>
-                  ))}\n                </ScrollView>
+                  ))}
+                </ScrollView>
                 <View style={styles.cartSummary}>
                   <View>
                     <Text style={[styles.cartTotal, fontsLoaded && { fontFamily: 'Rajdhani' }]}>
