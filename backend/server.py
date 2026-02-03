@@ -256,10 +256,11 @@ async def login_mpin(request: LoginMPINRequest):
 
 @api_router.post("/auth/admin-login")
 async def admin_login(request: AdminLoginRequest):
-    if request.username != "00786":
+    admin_mobile = os.environ.get('ADMIN_MOBILE', '00786')
+    if request.username != admin_mobile:
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    user = await db.users.find_one({"mobile": "00786"})
+    user = await db.users.find_one({"mobile": admin_mobile})
     if not user or user['mpin'] != hash_password(request.password):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
