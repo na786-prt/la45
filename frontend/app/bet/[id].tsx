@@ -255,131 +255,91 @@ export default function BetScreen() {
     </View>
   );
 
-  const totalCartAmount = cart.reduce((sum, item) => sum + item.totalAmount, 0);
-
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.title}>{gameName}</Text>
-          <Text style={styles.timer}>⏱ {timeRemaining || 'Loading...'}</Text>
-        </View>
-        <View style={styles.placeholder} />
-      </View>
-
-      <ScrollView style={styles.scrollView}>
-        <View style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>Balance</Text>
-          <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
-        </View>
-
-        {/* SINGLE DIGIT */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>SINGLE DIGIT</Text>
-            <Text style={styles.sectionPayout}>₹11 → ₹100</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+      >
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <View style={styles.headerCenter}>
+            <Text style={styles.title}>{gameName}</Text>
+            <Text style={styles.timer}>⏱ {timeRemaining || 'Loading...'}</Text>
           </View>
-          {renderBetRow('A', 'singleA', singleA, qtySingleA, 1, 'single', '#8B5CF6')}
-          {renderBetRow('B', 'singleB', singleB, qtySingleB, 1, 'single', '#A78BFA')}
-          {renderBetRow('C', 'singleC', singleC, qtySingleC, 1, 'single', '#C4B5FD')}
+          <View style={styles.placeholder} />
         </View>
 
-        {/* DOUBLE DIGIT */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>DOUBLE DIGIT</Text>
-            <Text style={styles.sectionPayout}>₹12 → ₹1,000</Text>
+        <ScrollView style={styles.scrollView}>
+          <View style={styles.balanceCard}>
+            <Text style={styles.balanceLabel}>Balance</Text>
+            <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
           </View>
-          {renderBetRow('AB', 'doubleAB', doubleAB, qtyDoubleAB, 2, 'double', '#8B5CF6')}
-          {renderBetRow('BC', 'doubleBC', doubleBC, qtyDoubleBC, 2, 'double', '#A78BFA')}
-          {renderBetRow('AC', 'doubleAC', doubleAC, qtyDoubleAC, 2, 'double', '#C4B5FD')}
-        </View>
 
-        {/* TRIPLE DIGIT */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>TRIPLE DIGIT</Text>
-            <Text style={styles.sectionPayout}>₹22 → ₹10,000</Text>
-          </View>
-          <Text style={styles.sectionNote}>+ BC match: ₹500</Text>
-          {renderBetRow('ABC', 'tripleABC', tripleABC, qtyTripleABC, 3, 'triple', '#FFD700')}
-        </View>
-
-        <View style={{ height: 100 }} />
-      </ScrollView>
-
-      {/* Cart Footer */}
-      {cart.length > 0 && (
-        <View style={styles.cartFooter}>
-          <ScrollView horizontal style={styles.cartItems} showsHorizontalScrollIndicator={false}>
-            {cart.map((item) => (
-              <View key={item.id} style={styles.cartItem}>
-                <Text style={styles.cartItemText}>{item.position.toUpperCase()}: {item.numbers} x{item.quantity}</Text>
-                <TouchableOpacity onPress={() => removeFromCart(item.id)}>
-                  <Ionicons name="close-circle" size={20} color="#EF4444" />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </ScrollView>
-          <View style={styles.cartSummary}>
-            <Text style={styles.cartTotal}>{cart.length} bet(s) | Total: ₹{totalCartAmount}</Text>
-            <TouchableOpacity
-              style={[styles.placeAllButton, loading && styles.placeAllButtonDisabled]}
-              onPress={placeAllBets}
-              disabled={loading}
-            >
-              <Text style={styles.placeAllButtonText}>{loading ? 'Placing...' : 'Place All Bets'}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-
-      {/* Keypad Modal */}
-      <Modal visible={showKeypad} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.keypadContainer}>
-            <View style={styles.keypadHeader}>
-              <Text style={styles.keypadTitle}>Enter {currentInput?.position.toUpperCase()}</Text>
-              <TouchableOpacity onPress={() => setShowKeypad(false)}>
-                <Ionicons name="close" size={28} color="#fff" />
-              </TouchableOpacity>
+          {/* SINGLE DIGIT */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>SINGLE DIGIT</Text>
+              <Text style={styles.sectionPayout}>₹11 → ₹100</Text>
             </View>
+            {renderBetRow('A', singleA, setSingleA, qtySingleA, 1, 'single', 'singleA', '#8B5CF6')}
+            {renderBetRow('B', singleB, setSingleB, qtySingleB, 1, 'single', 'singleB', '#A78BFA')}
+            {renderBetRow('C', singleC, setSingleC, qtySingleC, 1, 'single', 'singleC', '#C4B5FD')}
+          </View>
 
-            <View style={styles.keypadDisplay}>
-              <Text style={styles.keypadDisplayText}>
-                {currentInput?.value || '-'.repeat(currentInput?.maxDigits || 1)}
-              </Text>
+          {/* DOUBLE DIGIT */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>DOUBLE DIGIT</Text>
+              <Text style={styles.sectionPayout}>₹12 → ₹1,000</Text>
             </View>
+            {renderBetRow('AB', doubleAB, setDoubleAB, qtyDoubleAB, 2, 'double', 'doubleAB', '#8B5CF6')}
+            {renderBetRow('BC', doubleBC, setDoubleBC, qtyDoubleBC, 2, 'double', 'doubleBC', '#A78BFA')}
+            {renderBetRow('AC', doubleAC, setDoubleAC, qtyDoubleAC, 2, 'double', 'doubleAC', '#C4B5FD')}
+          </View>
 
-            <View style={styles.keypadGrid}>
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => (
-                <TouchableOpacity
-                  key={digit}
-                  style={styles.keypadButton}
-                  onPress={() => handleKeypadInput(digit)}
-                >
-                  <Text style={styles.keypadButtonText}>{digit}</Text>
-                </TouchableOpacity>
+          {/* TRIPLE DIGIT */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>TRIPLE DIGIT</Text>
+              <Text style={styles.sectionPayout}>₹22 → ₹10,000</Text>
+            </View>
+            <Text style={styles.sectionNote}>+ BC match: ₹500</Text>
+            {renderBetRow('ABC', tripleABC, setTripleABC, qtyTripleABC, 3, 'triple', 'tripleABC', '#FFD700')}
+          </View>
+
+          <View style={{ height: 100 }} />
+        </ScrollView>
+
+        {/* Cart Footer */}
+        {cart.length > 0 && (
+          <View style={styles.cartFooter}>
+            <ScrollView horizontal style={styles.cartItems} showsHorizontalScrollIndicator={false}>
+              {cart.map((item) => (
+                <View key={item.id} style={styles.cartItem}>
+                  <Text style={styles.cartItemText}>{item.position.toUpperCase()}: {item.numbers} x{item.quantity}</Text>
+                  <TouchableOpacity onPress={() => removeFromCart(item.id)}>
+                    <Ionicons name="close-circle" size={20} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
               ))}
+            </ScrollView>
+            <View style={styles.cartSummary}>
+              <Text style={styles.cartTotal}>{cart.length} bet(s) | Total: ₹{totalCartAmount}</Text>
               <TouchableOpacity
-                style={[styles.keypadButton, styles.keypadBackspace]}
-                onPress={handleKeypadBackspace}
+                style={[styles.placeAllButton, loading && styles.placeAllButtonDisabled]}
+                onPress={placeAllBets}
+                disabled={loading}
               >
-                <Ionicons name="backspace" size={24} color="#fff" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.keypadButton, styles.keypadDone]}
-                onPress={handleKeypadDone}
-              >
-                <Text style={styles.keypadButtonText}>✓</Text>
+                <Text style={styles.placeAllButtonText}>{loading ? 'Placing...' : 'Place All Bets'}</Text>
               </TouchableOpacity>
             </View>
           </View>
-        </View>
-      </Modal>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
