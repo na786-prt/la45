@@ -647,7 +647,7 @@ export default function BetScreen() {
                     end={{ x: 1, y: 0 }}
                     style={styles.modalConfirmGradient}
                   >
-                    <Text style={[styles.modalConfirmText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}> {loading ? 'PLACING...' : 'CONFIRM'}</Text>
+                    <Text style={[styles.modalConfirmText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{loading ? 'PLACING...' : 'CONFIRM'}</Text>
                   </LinearGradient>
                 </TouchableOpacity>
               </View>
