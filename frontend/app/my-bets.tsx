@@ -63,59 +63,65 @@ export default function MyBetsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+      <LinearGradient
+        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.header}
+      >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
         </TouchableOpacity>
-        <Text style={styles.title}>My Bets</Text>
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>MY BETS</Text>
         <View style={styles.placeholder} />
-      </View>
+      </LinearGradient>
 
-      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8B5CF6" />}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00F5FF" />}>
         {bets.map((bet) => (
-          <View key={bet._id} style={styles.betCard}>
+          <BlurView key={bet._id} intensity={14} tint="dark" style={styles.betCard}>
             <View style={styles.betHeader}>
               <View>
-                <Text style={styles.lotteryName}>{bet.lottery_name}</Text>
+                <Text style={[styles.lotteryName, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{bet.lottery_name}</Text>
                 <Text style={styles.betDate}>{new Date(bet.created_at).toLocaleDateString()}</Text>
               </View>
-              <View style={[styles.statusBadge, { backgroundColor: getStatusColor(bet.status) }]}>
-                <Ionicons name={getStatusIcon(bet.status)} size={16} color="#fff" />
-                <Text style={styles.statusText}>{bet.status.replace('_', ' ').toUpperCase()}</Text>
+              <View style={[styles.statusBadge, { borderColor: getStatusColor(bet.status) }]}
+              >
+                <Ionicons name={getStatusIcon(bet.status)} size={14} color={getStatusColor(bet.status)} />
+                <Text style={[styles.statusText, { color: getStatusColor(bet.status) }]}>{bet.status.replace('_', ' ').toUpperCase()}</Text>
               </View>
             </View>
 
             <View style={styles.betDetails}>
               <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Bet Type:</Text>
-                <Text style={styles.detailValue}>{bet.bet_type.toUpperCase()}</Text>
+                <Text style={styles.detailLabel}>Bet Type</Text>
+                <Text style={[styles.detailValue, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{bet.bet_type.toUpperCase()}</Text>
               </View>
               <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Numbers:</Text>
-                <Text style={styles.numbers}>{bet.numbers}</Text>
+                <Text style={styles.detailLabel}>Numbers</Text>
+                <Text style={[styles.numbers, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{bet.numbers}</Text>
               </View>
               <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Bet Amount:</Text>
+                <Text style={styles.detailLabel}>Bet Amount</Text>
                 <Text style={styles.detailValue}>₹{bet.bet_amount}</Text>
               </View>
               {bet.status !== 'pending' && bet.winning_digits && (
                 <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Result:</Text>
-                  <Text style={styles.resultNumbers}>{bet.winning_digits}</Text>
+                  <Text style={styles.detailLabel}>Result</Text>
+                  <Text style={[styles.resultNumbers, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{bet.winning_digits}</Text>
                 </View>
               )}
               {bet.win_amount > 0 && (
                 <View style={styles.winRow}>
-                  <Text style={styles.winLabel}>You Won:</Text>
-                  <Text style={styles.winAmount}>₹{bet.win_amount}</Text>
+                  <Text style={[styles.winLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>You Won</Text>
+                  <Text style={[styles.winAmount, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{bet.win_amount}</Text>
                 </View>
               )}
             </View>
-          </View>
+          </BlurView>
         ))}
         {bets.length === 0 && (
           <View style={styles.emptyContainer}>
-            <Ionicons name="ticket-outline" size={64} color="#666" />
+            <Ionicons name="ticket-outline" size={56} color="rgba(0, 245, 255, 0.4)" />
             <Text style={styles.emptyText}>No bets placed yet</Text>
           </View>
         )}
