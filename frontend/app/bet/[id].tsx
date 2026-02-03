@@ -41,6 +41,7 @@ export default function BetScreen() {
   const [timeRemaining, setTimeRemaining] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [confirmModal, setConfirmModal] = useState(false);
 
   const [singleA, setSingleA] = useState('');
   const [singleB, setSingleB] = useState('');
