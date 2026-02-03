@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Real-money lottery mobile app with betting, wallet, results, and admin features - TRIPLE WIN Backend API Testing"
+user_problem_statement: "TRIPLE WIN cyberpunk mobile app with wallet deposit/withdrawal flows, settings, and admin panel management"
 
 backend:
   - task: "Authentication Flow (OTP, MPIN, Login)"
@@ -131,15 +131,18 @@ backend:
 
   - task: "Wallet Operations (Balance, Add Money, Transactions)"
     implemented: true
-    working: true
+    working: "NA"
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
         - working: true
           agent: "testing"
           comment: "Wallet balance retrieval, add money requests, and transaction history all working. Minimum amount validation (₹10) correctly enforced."
+        - working: "NA"
+          agent: "main"
+          comment: "Updated wallet flow to deposit/withdrawal requests, added save-withdrawal-details endpoint, and updated admin UPI config. Needs retesting."
 
   - task: "Games and Betting System"
     implemented: true
@@ -167,15 +170,18 @@ backend:
 
   - task: "Admin Operations (Stats, Deposits, Withdrawals)"
     implemented: true
-    working: true
+    working: "NA"
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
         - working: true
           agent: "testing"
           comment: "Admin stats, pending deposits/withdrawals, and transaction approval all working. Admin can successfully approve/reject transactions."
+        - working: "NA"
+          agent: "main"
+          comment: "Admin stats updated to count new deposit/withdrawal request collections; admin wallet approvals now use /admin/deposit-requests and /admin/withdrawal-requests. Needs retesting."
 
   - task: "Result Entry and Bet Settlement"
     implemented: true
@@ -226,29 +232,41 @@ backend:
           comment: "All input validation working correctly. Invalid OTP, credentials, bet types, number formats, and unauthorized access properly handled with appropriate error responses."
 
 frontend:
-  - task: "Premium UI/UX Redesign - Home Screen"
+  - task: "Cyberpunk UI - Wallet & Settings"
     implemented: true
     working: "NA"
-    file: "/app/frontend/app/home.tsx"
+    file: "/app/frontend/app/wallet.tsx, /app/frontend/app/settings.tsx"
     stuck_count: 0
     priority: "high"
     needs_retesting: true
     status_history:
         - working: "NA"
           agent: "main"
-          comment: "Complete redesign with new color palette (Jet Black #0B0B0F, Rich Gold #DAA520, Deep Red #991B1B). Applied Anton font for headings, Work Sans for body text. Replaced gradients with flat colors, removed crown icon, added gold diamond accents, thin gold borders, and balance card."
+          comment: "Implemented cyberpunk wallet UI with deposit/withdraw request modals and transaction history. Added settings screen to save withdrawal details via backend."
 
-  - task: "Premium UI/UX Redesign - Betting Screen"
+  - task: "Cyberpunk UI - Admin Panel"
     implemented: true
     working: "NA"
-    file: "/app/frontend/app/bet/[id].tsx"
+    file: "/app/frontend/app/77786/*"
     stuck_count: 0
     priority: "high"
     needs_retesting: true
     status_history:
         - working: "NA"
           agent: "main"
-          comment: "Redesigned betting screen with premium flat design. Applied new color scheme, custom fonts, simplified bet cards with thin borders, improved quantity controls, and cleaner cart UI."
+          comment: "Redesigned admin login, dashboard, control, games, results, and transactions screens with cyberpunk theme. Added UPI config and new admin approval flow UI."
+
+  - task: "Cyberpunk UI - My Bets, Results, Help"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/app/my-bets.tsx, /app/frontend/app/results.tsx, /app/frontend/app/help.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Applied cyberpunk styling and updated FAQ content for wallet/withdrawal policies."
 
   - task: "Custom Fonts Integration"
     implemented: true
@@ -260,19 +278,21 @@ frontend:
     status_history:
         - working: "NA"
           agent: "main"
-          comment: "Downloaded and integrated Anton and Work Sans fonts. Created custom hook for font loading. Fonts: Anton-Regular.ttf, WorkSans-Regular.ttf, WorkSans-Bold.ttf"
+          comment: "Custom fonts Orbitron, Rajdhani, Work Sans configured for cyberpunk UI."
 
 metadata:
   created_by: "main_agent"
-  version: "1.1"
-  test_sequence: 1
+  version: "1.2"
+  test_sequence: 2
   run_ui: true
 
 test_plan:
   current_focus:
-    - "Premium UI/UX Redesign - Home Screen"
-    - "Premium UI/UX Redesign - Betting Screen"
-    - "Custom Fonts Integration"
+    - "Wallet Operations (Balance, Add Money, Transactions)"
+    - "Admin Operations (Stats, Deposits, Withdrawals)"
+    - "Cyberpunk UI - Wallet & Settings"
+    - "Cyberpunk UI - Admin Panel"
+    - "Cyberpunk UI - My Bets, Results, Help"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -281,4 +301,4 @@ agent_communication:
     - agent: "testing"
       message: "Comprehensive backend API testing completed successfully. All 11 backend tasks tested and working correctly. Complete business flow from user registration to betting and result settlement verified. All edge cases and validation logic tested. System ready for production use."
     - agent: "main"
-      message: "Implemented complete premium UI/UX redesign for Home and Betting screens. Applied new design system with Jet Black (#0B0B0F), Rich Gold (#DAA520), Deep Red (#991B1B) color palette. Integrated custom fonts (Anton for headings, Work Sans for body). Replaced gradients with flat colors, removed crown icon, added gold diamond accents. Ready for frontend testing."
+      message: "Implemented wallet/settings integration, added save-withdrawal-details endpoint, refreshed admin wallet approvals/UPI config, and applied cyberpunk theme to admin + remaining user screens. Ready for backend + frontend testing."
