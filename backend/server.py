@@ -1025,19 +1025,23 @@ async def update_user_balance(request: UpdateUserBalanceRequest, admin = Depends
     
     return {"success": True, "message": f"Balance updated from ₹{old_balance} to ₹{request.new_balance}"}
 
-# Admin: Get lottery-wise and date-wise reports
+# Admin: Get lottery-wise and date-wise reports with bet type breakdown
 @api_router.get("/admin/reports/bets")
 async def get_bet_reports(
     lottery_id: str = None,
     date_from: str = None,
     date_to: str = None,
+    user_id: str = None,
     admin = Depends(get_admin_user)
 ):
-    """Get bet reports filtered by lottery and date"""
+    """Get bet reports filtered by lottery, date, and user with bet type breakdown"""
     query = {}
     
     if lottery_id:
         query["lottery_id"] = ObjectId(lottery_id)
+    
+    if user_id:
+        query["user_id"] = ObjectId(user_id)
     
     if date_from:
         query["result_date"] = {"$gte": date_from}
@@ -1047,15 +1051,27 @@ async def get_bet_reports(
         else:
             query["result_date"] = {"$lte": date_to}
     
-    bets = await db.bets.find(query).sort("created_at", -1).to_list(1000)
+    bets = await db.bets.find(query).sort("created_at", -1).to_list(5000)
     
     # Group by lottery
     lottery_stats = {}
     total_amount = 0
     total_win_amount = 0
     
+    # Bet type breakdown
+    bet_type_stats = {
+        "single": {"quantity": 0, "amount": 0, "win": 0, "types": {"A": 0, "B": 0, "C": 0}},
+        "double": {"quantity": 0, "amount": 0, "win": 0, "types": {"AB": 0, "BC": 0, "AC": 0}},
+        "triple": {"quantity": 0, "amount": 0, "win": 0, "types": {"ABC": 0}}
+    }
+    
     for bet in bets:
         lottery_name = bet.get('lottery_name', 'Unknown')
+        bet_type = bet.get('bet_type', '').upper()
+        bet_amount = bet.get('bet_amount', 0)
+        win_amount = bet.get('win_amount', 0)
+        
+        # Lottery stats
         if lottery_name not in lottery_stats:
             lottery_stats[lottery_name] = {
                 "total_bets": 0,
@@ -1067,8 +1083,8 @@ async def get_bet_reports(
             }
         
         lottery_stats[lottery_name]["total_bets"] += 1
-        lottery_stats[lottery_name]["total_amount"] += bet.get('bet_amount', 0)
-        lottery_stats[lottery_name]["total_win"] += bet.get('win_amount', 0)
+        lottery_stats[lottery_name]["total_amount"] += bet_amount
+        lottery_stats[lottery_name]["total_win"] += win_amount
         
         status = bet.get('status', 'pending')
         if status == 'pending':
@@ -1078,16 +1094,105 @@ async def get_bet_reports(
         else:
             lottery_stats[lottery_name]["lost"] += 1
         
-        total_amount += bet.get('bet_amount', 0)
-        total_win_amount += bet.get('win_amount', 0)
+        # Bet type breakdown
+        if bet_type in ['A', 'B', 'C']:
+            bet_type_stats["single"]["quantity"] += 1
+            bet_type_stats["single"]["amount"] += bet_amount
+            bet_type_stats["single"]["win"] += win_amount
+            bet_type_stats["single"]["types"][bet_type] = bet_type_stats["single"]["types"].get(bet_type, 0) + 1
+        elif bet_type in ['AB', 'BC', 'AC']:
+            bet_type_stats["double"]["quantity"] += 1
+            bet_type_stats["double"]["amount"] += bet_amount
+            bet_type_stats["double"]["win"] += win_amount
+            bet_type_stats["double"]["types"][bet_type] = bet_type_stats["double"]["types"].get(bet_type, 0) + 1
+        elif bet_type == 'ABC':
+            bet_type_stats["triple"]["quantity"] += 1
+            bet_type_stats["triple"]["amount"] += bet_amount
+            bet_type_stats["triple"]["win"] += win_amount
+            bet_type_stats["triple"]["types"]["ABC"] += 1
+        
+        total_amount += bet_amount
+        total_win_amount += win_amount
+    
+    # Calculate profit for each bet type
+    for bt in bet_type_stats:
+        bet_type_stats[bt]["profit"] = bet_type_stats[bt]["amount"] - bet_type_stats[bt]["win"]
     
     return {
         "lottery_stats": lottery_stats,
+        "bet_type_stats": bet_type_stats,
         "total_bets": len(bets),
         "total_amount": total_amount,
         "total_win_amount": total_win_amount,
-        "profit": total_amount - total_win_amount
+        "profit": total_amount - total_win_amount,
+        "bets": [serialize_doc(b) for b in bets[:100]]  # Return first 100 bets for details
     }
+
+# Admin: Export reports as CSV
+@api_router.get("/admin/reports/export/csv")
+async def export_reports_csv(
+    lottery_id: str = None,
+    date_from: str = None,
+    date_to: str = None,
+    user_id: str = None,
+    admin = Depends(get_admin_user)
+):
+    """Export bet reports as CSV"""
+    import csv
+    import io
+    
+    query = {}
+    if lottery_id:
+        query["lottery_id"] = ObjectId(lottery_id)
+    if user_id:
+        query["user_id"] = ObjectId(user_id)
+    if date_from:
+        query["result_date"] = {"$gte": date_from}
+    if date_to:
+        if "result_date" in query:
+            query["result_date"]["$lte"] = date_to
+        else:
+            query["result_date"] = {"$lte": date_to}
+    
+    bets = await db.bets.find(query).sort("created_at", -1).to_list(10000)
+    
+    # Create CSV
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow(['Date', 'Lottery', 'User Mobile', 'Bet Type', 'Numbers', 'Amount', 'Status', 'Win Amount'])
+    
+    for bet in bets:
+        user = await db.users.find_one({"_id": bet.get('user_id')})
+        writer.writerow([
+            bet.get('created_at', '').strftime('%Y-%m-%d %H:%M') if bet.get('created_at') else '',
+            bet.get('lottery_name', ''),
+            user.get('mobile', '') if user else '',
+            bet.get('bet_type', ''),
+            bet.get('numbers', ''),
+            bet.get('bet_amount', 0),
+            bet.get('status', 'pending'),
+            bet.get('win_amount', 0)
+        ])
+    
+    # Summary rows
+    writer.writerow([])
+    writer.writerow(['SUMMARY'])
+    writer.writerow(['Total Bets', len(bets)])
+    writer.writerow(['Total Amount', sum(b.get('bet_amount', 0) for b in bets)])
+    writer.writerow(['Total Win', sum(b.get('win_amount', 0) for b in bets)])
+    writer.writerow(['Profit', sum(b.get('bet_amount', 0) for b in bets) - sum(b.get('win_amount', 0) for b in bets)])
+    
+    csv_content = output.getvalue()
+    output.close()
+    
+    from fastapi.responses import Response
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=report_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"}
+    )
 
 # Admin: Get result history with save confirmation
 @api_router.get("/admin/results-history")
