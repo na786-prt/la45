@@ -45,14 +45,14 @@ export default function BetScreen() {
   const [doubleAC, setDoubleAC] = useState('');
   const [tripleABC, setTripleABC] = useState('');
 
-  // Quantity states
-  const [qtySingleA, setQtySingleA] = useState(1);
-  const [qtySingleB, setQtySingleB] = useState(1);
-  const [qtySingleC, setQtySingleC] = useState(1);
-  const [qtyDoubleAB, setQtyDoubleAB] = useState(1);
-  const [qtyDoubleBC, setQtyDoubleBC] = useState(1);
-  const [qtyDoubleAC, setQtyDoubleAC] = useState(1);
-  const [qtyTripleABC, setQtyTripleABC] = useState(1);
+  // Quantity states - default to 0
+  const [qtySingleA, setQtySingleA] = useState(0);
+  const [qtySingleB, setQtySingleB] = useState(0);
+  const [qtySingleC, setQtySingleC] = useState(0);
+  const [qtyDoubleAB, setQtyDoubleAB] = useState(0);
+  const [qtyDoubleBC, setQtyDoubleBC] = useState(0);
+  const [qtyDoubleAC, setQtyDoubleAC] = useState(0);
+  const [qtyTripleABC, setQtyTripleABC] = useState(0);
 
   useEffect(() => {
     loadData();
