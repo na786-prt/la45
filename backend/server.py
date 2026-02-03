@@ -472,30 +472,31 @@ async def settle_bets(lottery_id: str, result_date: str, winning_digits: str):
         win_amount = 0
         status = "loss"
         result_matched = ""
+        quantity = bet.get('quantity', 1)
         
         if bet['bet_type'] == 'single':
             # Match last digit
             if bet['numbers'] == winning_digits[-1]:
-                win_amount = 100
+                win_amount = 100 * quantity
                 status = "win"
                 result_matched = "C"
         
         elif bet['bet_type'] == 'double':
             # Match last 2 digits
             if bet['numbers'] == winning_digits[-2:]:
-                win_amount = 1000
+                win_amount = 1000 * quantity
                 status = "win"
                 result_matched = "BC"
         
         elif bet['bet_type'] == 'triple':
             # Exact match ABC
             if bet['numbers'] == winning_digits:
-                win_amount = 10000
+                win_amount = 10000 * quantity
                 status = "win"
                 result_matched = "ABC"
             # Match last 2 digits BC
             elif bet['numbers'][-2:] == winning_digits[-2:]:
-                win_amount = 500
+                win_amount = 500 * quantity
                 status = "partial_win"
                 result_matched = "BC"
         
