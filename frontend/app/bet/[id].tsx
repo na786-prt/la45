@@ -54,10 +54,6 @@ export default function BetScreen() {
   const [qtyDoubleAC, setQtyDoubleAC] = useState(1);
   const [qtyTripleABC, setQtyTripleABC] = useState(1);
 
-  // Modal state
-  const [showKeypad, setShowKeypad] = useState(false);
-  const [currentInput, setCurrentInput] = useState<BetInput | null>(null);
-
   useEffect(() => {
     loadData();
   }, []);
