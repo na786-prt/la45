@@ -29,7 +29,6 @@ interface CartItem {
 export default function BetScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const fontsLoaded = useCustomFonts();
   const [balance, setBalance] = useState(0);
   const [gameName, setGameName] = useState('');
   const [cutoffTime, setCutoffTime] = useState('');
@@ -54,14 +53,6 @@ export default function BetScreen() {
   const [qtyDoubleBC, setQtyDoubleBC] = useState(1);
   const [qtyDoubleAC, setQtyDoubleAC] = useState(1);
   const [qtyTripleABC, setQtyTripleABC] = useState(1);
-
-  if (!fontsLoaded) {
-    return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: '#DAA520', fontSize: 18 }}>Loading...</Text>
-      </View>
-    );
-  }
 
   useEffect(() => {
     loadData();
