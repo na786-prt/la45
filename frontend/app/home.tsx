@@ -31,7 +31,6 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [appControl, setAppControl] = useState<any>(null);
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
-  const fontsLoaded = useCustomFonts();
 
   useEffect(() => {
     loadData();
