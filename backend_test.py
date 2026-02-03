@@ -382,25 +382,182 @@ class BackendTester:
             self.log_test("Get Transactions After Withdrawal", False, f"Failed to get transactions. Status: {response.status_code if response else 'No response'}")
             return False
     
-    def test_admin_stats(self):
-        """Test admin stats to verify pending counts"""
-        print("\n=== Testing Admin Stats ===")
+    def test_comprehensive_backend_apis(self):
+        """Test all backend APIs as specified in the review request"""
+        print("\n=== Testing All Backend APIs from Review Request ===")
         
-        headers = {"Authorization": self.admin_session_token}
-        response = self.make_request("GET", "/admin/stats", headers=headers)
+        # Test 1: POST /api/auth/send-otp (with mobile: "9876543210")
+        response = self.make_request("POST", "/auth/send-otp", {"mobile": TEST_MOBILE})
+        if response and response.status_code == 200:
+            data = response.json()
+            if data.get('success'):
+                self.log_test("POST /auth/send-otp", True, f"OTP sent successfully. Mock OTP: {data.get('mock_otp')}", data)
+            else:
+                self.log_test("POST /auth/send-otp", False, f"API returned success=false: {data}", data)
+        else:
+            self.log_test("POST /auth/send-otp", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 2: POST /api/auth/verify-otp (with mobile: "9876543210", otp: "123456")
+        response = self.make_request("POST", "/auth/verify-otp", {"mobile": TEST_MOBILE, "otp": TEST_OTP})
+        if response and response.status_code == 200:
+            data = response.json()
+            if data.get('success'):
+                has_mpin = data.get('has_mpin', False)
+                self.log_test("POST /auth/verify-otp", True, f"OTP verified. Has MPIN: {has_mpin}", data)
+            else:
+                self.log_test("POST /auth/verify-otp", False, f"API returned success=false: {data}", data)
+        else:
+            self.log_test("POST /auth/verify-otp", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 3: POST /api/auth/login-mpin (with mobile: "9876543210", mpin: "123456")
+        response = self.make_request("POST", "/auth/login-mpin", {"mobile": TEST_MOBILE, "mpin": TEST_MPIN})
+        if response and response.status_code == 200:
+            data = response.json()
+            if data.get('success'):
+                self.user_session_token = data.get('session_token')
+                is_admin = data.get('is_admin', False)
+                self.log_test("POST /auth/login-mpin", True, f"Login successful. Is Admin: {is_admin}, Token: {bool(self.user_session_token)}", data)
+            else:
+                self.log_test("POST /auth/login-mpin", False, f"API returned success=false: {data}", data)
+        else:
+            self.log_test("POST /auth/login-mpin", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        if not self.user_session_token:
+            self.log_test("User Authentication", False, "No user session token available for authenticated tests")
+            return False
+        
+        headers = {"Authorization": self.user_session_token}
+        
+        # Test 4: GET /api/games/active (with auth token)
+        response = self.make_request("GET", "/games/active", headers=headers)
+        if response and response.status_code == 200:
+            games = response.json()
+            self.log_test("GET /games/active", True, f"Retrieved {len(games)} active games", {"count": len(games)})
+        else:
+            self.log_test("GET /games/active", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 5: GET /api/wallet/balance (with auth token)
+        response = self.make_request("GET", "/wallet/balance", headers=headers)
+        if response and response.status_code == 200:
+            balance_data = response.json()
+            balance = balance_data.get('balance', 0)
+            self.log_test("GET /wallet/balance", True, f"Current balance: ₹{balance}", balance_data)
+        else:
+            self.log_test("GET /wallet/balance", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 6: GET /api/wallet/transactions (with auth token)
+        response = self.make_request("GET", "/wallet/transactions", headers=headers)
+        if response and response.status_code == 200:
+            transactions = response.json()
+            self.log_test("GET /wallet/transactions", True, f"Retrieved {len(transactions)} transactions", {"count": len(transactions)})
+        else:
+            self.log_test("GET /wallet/transactions", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 7: GET /api/wallet/pending-requests (with auth token)
+        response = self.make_request("GET", "/wallet/pending-requests", headers=headers)
+        if response and response.status_code == 200:
+            pending = response.json()
+            deposits = pending.get('deposits', [])
+            withdrawals = pending.get('withdrawals', [])
+            self.log_test("GET /wallet/pending-requests", True, f"Pending deposits: {len(deposits)}, withdrawals: {len(withdrawals)}", pending)
+        else:
+            self.log_test("GET /wallet/pending-requests", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        return True
+    
+    def test_public_apis_from_review(self):
+        """Test public APIs from review request"""
+        print("\n=== Testing Public APIs from Review Request ===")
+        
+        # Test 8: GET /api/results/history
+        response = self.make_request("GET", "/results/history")
+        if response and response.status_code == 200:
+            results = response.json()
+            self.log_test("GET /results/history", True, f"Retrieved {len(results)} historical results", {"count": len(results)})
+        else:
+            self.log_test("GET /results/history", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 9: GET /api/app-control
+        response = self.make_request("GET", "/app-control")
+        if response and response.status_code == 200:
+            control = response.json()
+            mode = control.get('mode', 'unknown')
+            betting_enabled = control.get('bettingEnabled', False)
+            wallet_enabled = control.get('walletEnabled', False)
+            withdraw_enabled = control.get('withdrawEnabled', False)
+            self.log_test("GET /app-control", True, f"Mode: {mode}, Betting: {betting_enabled}, Wallet: {wallet_enabled}, Withdraw: {withdraw_enabled}", control)
+        else:
+            self.log_test("GET /app-control", False, f"Status: {response.status_code if response else 'No response'}")
+    
+    def test_admin_apis_from_review(self):
+        """Test admin APIs from review request"""
+        print("\n=== Testing Admin APIs from Review Request ===")
+        
+        # Test 10: POST /api/auth/admin-login (username: "00786", password: "Thala@567890")
+        response = self.make_request("POST", "/auth/admin-login", {
+            "username": ADMIN_USERNAME,
+            "password": ADMIN_PASSWORD
+        })
         
         if response and response.status_code == 200:
             data = response.json()
-            pending_deposits = data.get('pending_deposits', 0)
-            pending_withdrawals = data.get('pending_withdrawals', 0)
-            total_users = data.get('total_users', 0)
-            
-            self.log_test("Get Admin Stats", True, f"Users: {total_users}, Pending Deposits: {pending_deposits}, Pending Withdrawals: {pending_withdrawals}", data)
-            return True
+            if data.get('success'):
+                self.admin_session_token = data.get('session_token')
+                self.log_test("POST /auth/admin-login", True, f"Admin login successful. Token: {bool(self.admin_session_token)}", data)
+            else:
+                self.log_test("POST /auth/admin-login", False, f"API returned success=false: {data}", data)
         else:
-            error_data = response.json() if response else None
-            self.log_test("Get Admin Stats", False, f"Failed to get admin stats. Status: {response.status_code if response else 'No response'}", error_data)
+            self.log_test("POST /auth/admin-login", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        if not self.admin_session_token:
+            self.log_test("Admin Authentication", False, "No admin session token available for admin tests")
             return False
+        
+        admin_headers = {"Authorization": self.admin_session_token}
+        
+        # Test 11: GET /api/admin/dashboard (with admin token) - Using /admin/stats as dashboard equivalent
+        response = self.make_request("GET", "/admin/stats", headers=admin_headers)
+        if response and response.status_code == 200:
+            stats = response.json()
+            total_users = stats.get('total_users', 0)
+            today_bets = stats.get('today_bets', 0)
+            today_amount = stats.get('today_bet_amount', 0)
+            pending_deposits = stats.get('pending_deposits', 0)
+            pending_withdrawals = stats.get('pending_withdrawals', 0)
+            self.log_test("GET /admin/stats (dashboard)", True, f"Users: {total_users}, Today's Bets: {today_bets}, Amount: ₹{today_amount}, Pending Deposits: {pending_deposits}, Pending Withdrawals: {pending_withdrawals}", stats)
+        else:
+            self.log_test("GET /admin/stats (dashboard)", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 12: GET /api/admin/users (with admin token)
+        response = self.make_request("GET", "/admin/users", headers=admin_headers)
+        if response and response.status_code == 200:
+            users = response.json()
+            self.log_test("GET /admin/users", True, f"Retrieved {len(users)} users", {"count": len(users)})
+        else:
+            self.log_test("GET /admin/users", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 13: GET /api/admin/reports/bets (with admin token)
+        response = self.make_request("GET", "/admin/reports/bets", headers=admin_headers)
+        if response and response.status_code == 200:
+            reports = response.json()
+            total_bets = reports.get('total_bets', 0)
+            total_amount = reports.get('total_amount', 0)
+            total_win = reports.get('total_win_amount', 0)
+            profit = reports.get('profit', 0)
+            self.log_test("GET /admin/reports/bets", True, f"Total Bets: {total_bets}, Amount: ₹{total_amount}, Wins: ₹{total_win}, Profit: ₹{profit}", reports)
+        else:
+            self.log_test("GET /admin/reports/bets", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        # Test 14: GET /api/admin/games (with admin token)
+        response = self.make_request("GET", "/admin/games", headers=admin_headers)
+        if response and response.status_code == 200:
+            games = response.json()
+            active_games = [g for g in games if g.get('is_active', False)]
+            self.log_test("GET /admin/games", True, f"Retrieved {len(games)} total games, {len(active_games)} active", {"total": len(games), "active": len(active_games)})
+        else:
+            self.log_test("GET /admin/games", False, f"Status: {response.status_code if response else 'No response'}")
+        
+        return True
     
     def run_complete_test_suite(self):
         """Run the complete test suite as specified in the review request"""
