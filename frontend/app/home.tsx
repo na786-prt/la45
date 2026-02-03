@@ -183,7 +183,7 @@ export default function HomeScreen() {
           
           <TouchableOpacity style={styles.addButton} onPress={() => router.push('/wallet')}>
             <LinearGradient
-              colors={['#9D00FF', '#FF006E']}
+              colors={['#FFD700', '#D4AF37']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.addButtonGradient}
