@@ -589,7 +589,7 @@ export default function BetScreen() {
               >
                 <Text style={[styles.modalTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>CONFIRM BETS</Text>
                 <TouchableOpacity onPress={() => setConfirmModal(false)}>
-                  <Ionicons name="close" size={22} color="#00F5FF" />
+                  <Ionicons name="close" size={22} color="#FFD700" />
                 </TouchableOpacity>
               </LinearGradient>
 
