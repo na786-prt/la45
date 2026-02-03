@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,12 +7,16 @@ import {
   TouchableOpacity,
   RefreshControl,
   Alert,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import api from '../utils/api';
 import { useAuthStore } from '../store/authStore';
+import useCustomFonts from '../hooks/useFonts';
 
 interface Game {
   _id: string;
@@ -26,11 +30,38 @@ interface Game {
 export default function HomeScreen() {
   const router = useRouter();
   const { isAdmin, clearSession } = useAuthStore();
+  const fontsLoaded = useCustomFonts();
   const [games, setGames] = useState<Game[]>([]);
   const [balance, setBalance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [appControl, setAppControl] = useState<any>(null);
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
+  
+  // Neon breathing animation
+  const glowAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // Start breathing animation
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: false,
+        }),
+        Animated.timing(glowAnim, {
+          toValue: 0,
+          duration: 2000,
+          useNativeDriver: false,
+        }),
+      ])
+    ).start();
+  }, []);
+
+  const glowIntensity = glowAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.6, 1],
+  });
 
   useEffect(() => {
     loadData();
@@ -76,9 +107,9 @@ export default function HomeScreen() {
         const secs = Math.floor((diff % (1000 * 60)) / 1000);
         newTimers[game._id] = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
       } else if (now < resultTime) {
-        newTimers[game._id] = 'Betting Closed';
+        newTimers[game._id] = 'BETTING CLOSED';
       } else {
-        newTimers[game._id] = 'Result Declared';
+        newTimers[game._id] = 'RESULT DECLARED';
       }
     });
     
@@ -111,8 +142,10 @@ export default function HomeScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.maintenanceContainer}>
-          <Ionicons name="construct" size={64} color="#DAA520" />
-          <Text style={styles.maintenanceTitle}>Under Maintenance</Text>
+          <Ionicons name="construct" size={64} color="#00F5FF" />
+          <Text style={[styles.maintenanceTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+            SYSTEM MAINTENANCE
+          </Text>
           <Text style={styles.maintenanceText}>{appControl.message}</Text>
         </View>
       </SafeAreaView>
@@ -122,114 +155,212 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.menuButton}>
-          <Ionicons name="menu" size={28} color="#DAA520" />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.logo}>TRIPLE WIN</Text>
-        </View>
-        <TouchableOpacity style={styles.addButton} onPress={() => router.push('/wallet')}>
-          <Text style={styles.addButtonText}>ADD ₹</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Balance Card */}
-      <View style={styles.balanceCard}>
-        <View style={styles.balanceContent}>
-          <Text style={styles.balanceLabel}>Available Balance</Text>
-          <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
-        </View>
-        <View style={styles.balanceDiamond}>
-          <Text style={styles.diamondIcon}>◆</Text>
-        </View>
-      </View>
-
-      <ScrollView
-        style={styles.scrollView}
-        refreshControl={
-          <RefreshControl 
-            refreshing={refreshing} 
-            onRefresh={onRefresh} 
-            tintColor="#DAA520" 
-          />
-        }
-      >
-        {/* Game Cards */}
-        {games.map((game, index) => {
-          const isOpen = game.is_betting_open;
-          const countdown = timers[game._id] || 'Loading...';
+        {/* Cyberpunk Header */}
+        <LinearGradient
+          colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.header}
+        >
+          <TouchableOpacity style={styles.menuButton}>
+            <Ionicons name="menu-outline" size={28} color="#00F5FF" />
+          </TouchableOpacity>
           
-          return (
-            <TouchableOpacity
-              key={game._id}
-              style={styles.gameCard}
-              onPress={() => handleGamePress(game)}
-              activeOpacity={0.8}
+          <Animated.View style={{ opacity: glowIntensity }}>
+            <Text style={[styles.logo, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+              TRIPLE WIN
+            </Text>
+          </Animated.View>
+          
+          <TouchableOpacity style={styles.addButton} onPress={() => router.push('/wallet')}>
+            <LinearGradient
+              colors={['#9D00FF', '#FF006E']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.addButtonGradient}
             >
-              <View style={styles.gameCardLeft}>
-                <View style={styles.diamondSmall}>
-                  <Text style={styles.diamondIconSmall}>◆</Text>
-                </View>
-              </View>
-              
-              <View style={styles.gameCardMain}>
-                <Text style={styles.gameName}>{game.name}</Text>
-                <Text style={styles.gameResultTime}>Result: {game.result_time}</Text>
-                
-                {isOpen && countdown !== 'Betting Closed' && countdown !== 'Result Declared' && (
-                  <View style={styles.countdownContainer}>
-                    <Ionicons name="time-outline" size={14} color="#DAA520" />
-                    <Text style={styles.countdownTime}>{countdown}</Text>
-                  </View>
-                )}
-                
-                {!isOpen && (
-                  <Text style={styles.cutoffText}>Cut-Off: {game.cutoff_time}</Text>
-                )}
-              </View>
+              <Text style={[styles.addButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                +₹
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </LinearGradient>
 
-              <View style={styles.gameCardRight}>
-                <View style={[styles.statusBadge, isOpen ? styles.statusOpen : styles.statusClosed]}>
-                  <Text style={styles.statusText}>{isOpen ? 'OPEN' : 'CLOSED'}</Text>
-                </View>
-                <Ionicons 
-                  name={isOpen ? "chevron-forward" : "lock-closed"} 
-                  size={20} 
-                  color={isOpen ? "#DAA520" : "#666"} 
-                  style={{ marginTop: 8 }}
-                />
+        {/* Glassmorphic Balance Card */}
+        <View style={styles.balanceCardContainer}>
+          <BlurView intensity={20} tint="dark" style={styles.balanceCard}>
+            <LinearGradient
+              colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.balanceGradient}
+            >
+              <View style={styles.balanceContent}>
+                <Text style={[styles.balanceLabel, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                  AVAILABLE BALANCE
+                </Text>
+                <Animated.Text 
+                  style={[
+                    styles.balanceAmount, 
+                    fontsLoaded && { fontFamily: 'Orbitron-Bold' },
+                    { opacity: glowIntensity }
+                  ]}
+                >
+                  ₹{balance.toFixed(2)}
+                </Animated.Text>
               </View>
+              <View style={styles.balanceDeco}>
+                <View style={styles.hexagon}>
+                  <Text style={styles.hexagonText}>◆</Text>
+                </View>
+              </View>
+            </LinearGradient>
+          </BlurView>
+        </View>
+
+        <ScrollView
+          style={styles.scrollView}
+          refreshControl={
+            <RefreshControl 
+              refreshing={refreshing} 
+              onRefresh={onRefresh} 
+              tintColor="#FF006E" 
+            />
+          }
+        >
+          {/* Mission Cards */}
+          <View style={styles.missionsHeader}>
+            <Text style={[styles.missionsTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+              /// ACTIVE MISSIONS
+            </Text>
+            <View style={styles.scanLine} />
+          </View>
+
+          {games.map((game, index) => {
+            const isOpen = game.is_betting_open;
+            const countdown = timers[game._id] || 'LOADING...';
+            
+            return (
+              <TouchableOpacity
+                key={game._id}
+                style={styles.missionCard}
+                onPress={() => handleGamePress(game)}
+                activeOpacity={0.8}
+              >
+                <BlurView intensity={15} tint="dark" style={styles.missionBlur}>
+                  <LinearGradient
+                    colors={isOpen 
+                      ? ['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']
+                      : ['rgba(50, 50, 50, 0.3)', 'rgba(30, 30, 30, 0.3)']
+                    }
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.missionGradient}
+                  >
+                    <View style={styles.missionContent}>
+                      <View style={styles.missionLeft}>
+                        <View style={[styles.missionIcon, isOpen && styles.missionIconActive]}>
+                          <Text style={styles.missionIconText}>
+                            {String(index + 1).padStart(2, '0')}
+                          </Text>
+                        </View>
+                      </View>
+                      
+                      <View style={styles.missionMain}>
+                        <Text style={[
+                          styles.missionName, 
+                          fontsLoaded && { fontFamily: 'Orbitron-Bold' }
+                        ]}>
+                          {game.name.toUpperCase()}
+                        </Text>
+                        <Text style={[styles.missionTime, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                          RESULT: {game.result_time}
+                        </Text>
+                        
+                        {isOpen && countdown !== 'BETTING CLOSED' && countdown !== 'RESULT DECLARED' && (
+                          <View style={styles.countdownContainer}>
+                            <View style={styles.countdownDot} />
+                            <Text style={[
+                              styles.countdownTime, 
+                              fontsLoaded && { fontFamily: 'Orbitron-Bold' }
+                            ]}>
+                              {countdown}
+                            </Text>
+                          </View>
+                        )}
+                        
+                        {!isOpen && (
+                          <Text style={[styles.cutoffText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                            CUTOFF: {game.cutoff_time}
+                          </Text>
+                        )}
+                      </View>
+
+                      <View style={styles.missionRight}>
+                        <View style={[
+                          styles.statusBadge, 
+                          isOpen ? styles.statusOpen : styles.statusClosed
+                        ]}>
+                          <Text style={[
+                            styles.statusText, 
+                            fontsLoaded && { fontFamily: 'Orbitron-Bold' }
+                          ]}>
+                            {isOpen ? 'ACTIVE' : 'LOCKED'}
+                          </Text>
+                        </View>
+                        <Ionicons 
+                          name={isOpen ? "chevron-forward" : "lock-closed-outline"} 
+                          size={20} 
+                          color={isOpen ? "#00F5FF" : "#666"} 
+                          style={{ marginTop: 8 }}
+                        />
+                      </View>
+                    </View>
+                  </LinearGradient>
+                </BlurView>
+              </TouchableOpacity>
+            );
+          })}
+
+          <View style={{ height: 100 }} />
+        </ScrollView>
+
+        {/* Cyberpunk Bottom Nav */}
+        <BlurView intensity={30} tint="dark" style={styles.bottomNav}>
+          <LinearGradient
+            colors={['rgba(157, 0, 255, 0.2)', 'transparent']}
+            style={styles.bottomNavGradient}
+          >
+            <TouchableOpacity style={styles.navItem} onPress={() => {}}>
+              <Ionicons name="home-outline" size={24} color="#FF006E" />
+              <Text style={[styles.navTextActive, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                HOME
+              </Text>
+              <View style={styles.navActiveBar} />
             </TouchableOpacity>
-          );
-        })}
-
-        <View style={{ height: 100 }} />
-      </ScrollView>
-
-      {/* Bottom Navigation */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem} onPress={() => {}}>
-          <Ionicons name="home" size={24} color="#DAA520" />
-          <Text style={styles.navTextActive}>Home</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/my-bets')}>
-          <Ionicons name="game-controller-outline" size={24} color="#666" />
-          <Text style={styles.navText}>Bets</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/wallet')}>
-          <Ionicons name="wallet-outline" size={24} color="#666" />
-          <Text style={styles.navText}>Wallet</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/settings')}>
-          <Ionicons name="person-outline" size={24} color="#666" />
-          <Text style={styles.navText}>More</Text>
-        </TouchableOpacity>
-      </View>
+            
+            <TouchableOpacity style={styles.navItem} onPress={() => router.push('/my-bets')}>
+              <Ionicons name="grid-outline" size={24} color="#666" />
+              <Text style={[styles.navText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                BETS
+              </Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity style={styles.navItem} onPress={() => router.push('/wallet')}>
+              <Ionicons name="wallet-outline" size={24} color="#666" />
+              <Text style={[styles.navText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                WALLET
+              </Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity style={styles.navItem} onPress={() => router.push('/settings')}>
+              <Ionicons name="person-outline" size={24} color="#666" />
+              <Text style={[styles.navText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                PROFILE
+              </Text>
+            </TouchableOpacity>
+          </LinearGradient>
+        </BlurView>
       </SafeAreaView>
     </View>
   );
@@ -238,7 +369,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0B0B0F',
+    backgroundColor: '#0A0E27',
   },
   safeArea: {
     flex: 1,
@@ -252,11 +383,14 @@ const styles = StyleSheet.create({
   maintenanceTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#DAA520',
+    color: '#00F5FF',
     marginTop: 16,
+    textShadowColor: '#00F5FF',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
   maintenanceText: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#999',
     marginTop: 8,
     textAlign: 'center',
@@ -268,44 +402,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#DAA520',
-    backgroundColor: '#0B0B0F',
+    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
   },
   menuButton: {
     padding: 8,
   },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
-  },
   logo: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#DAA520',
-    letterSpacing: 2,
+    color: '#FF006E',
+    letterSpacing: 3,
+    textShadowColor: '#FF006E',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 15,
   },
   addButton: {
-    backgroundColor: 'transparent',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  addButtonGradient: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#DAA520',
   },
   addButtonText: {
-    color: '#DAA520',
-    fontSize: 12,
+    color: '#fff',
+    fontSize: 16,
     fontWeight: 'bold',
-    letterSpacing: 1,
   },
-  balanceCard: {
-    backgroundColor: '#0B0B0F',
+  balanceCardContainer: {
     marginHorizontal: 16,
     marginVertical: 16,
-    padding: 20,
-    borderRadius: 8,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  balanceCard: {
+    borderRadius: 12,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#DAA520',
+    borderColor: 'rgba(0, 245, 255, 0.3)',
+  },
+  balanceGradient: {
+    padding: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -314,95 +451,145 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   balanceLabel: {
-    fontSize: 12,
-    color: '#999',
-    marginBottom: 4,
-    letterSpacing: 0.5,
+    fontSize: 11,
+    color: '#00F5FF',
+    marginBottom: 8,
+    letterSpacing: 2,
   },
   balanceAmount: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#DAA520',
-    letterSpacing: 1,
+    color: '#00F5FF',
+    textShadowColor: '#00F5FF',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
-  balanceDiamond: {
-    width: 48,
-    height: 48,
-    backgroundColor: '#991B1B',
-    borderRadius: 4,
+  balanceDeco: {
+    marginLeft: 16,
+  },
+  hexagon: {
+    width: 50,
+    height: 50,
+    backgroundColor: 'rgba(157, 0, 255, 0.3)',
+    borderWidth: 2,
+    borderColor: '#9D00FF',
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#DAA520',
+    transform: [{ rotate: '45deg' }],
   },
-  diamondIcon: {
-    fontSize: 24,
-    color: '#DAA520',
+  hexagonText: {
+    fontSize: 20,
+    color: '#9D00FF',
+    transform: [{ rotate: '-45deg' }],
   },
   scrollView: {
     flex: 1,
   },
-  gameCard: {
-    backgroundColor: '#0B0B0F',
+  missionsHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 16,
+  },
+  missionsTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FF006E',
+    letterSpacing: 2,
+    marginBottom: 8,
+  },
+  scanLine: {
+    height: 1,
+    backgroundColor: '#FF006E',
+    opacity: 0.3,
+  },
+  missionCard: {
     marginHorizontal: 16,
     marginBottom: 12,
-    padding: 16,
-    borderRadius: 8,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  missionBlur: {
+    borderRadius: 12,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#DAA520',
+    borderColor: 'rgba(157, 0, 255, 0.5)',
+  },
+  missionGradient: {
+    padding: 16,
+  },
+  missionContent: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  gameCardLeft: {
+  missionLeft: {
     marginRight: 12,
   },
-  diamondSmall: {
-    width: 40,
-    height: 40,
-    backgroundColor: '#991B1B',
-    borderRadius: 4,
+  missionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#666',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#DAA520',
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
   },
-  diamondIconSmall: {
-    fontSize: 18,
-    color: '#DAA520',
+  missionIconActive: {
+    borderColor: '#FF006E',
+    shadowColor: '#FF006E',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 10,
   },
-  gameCardMain: {
+  missionIconText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#00F5FF',
+  },
+  missionMain: {
     flex: 1,
   },
-  gameName: {
-    fontSize: 20,
+  missionName: {
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#DAA520',
+    color: '#FF006E',
     marginBottom: 4,
     letterSpacing: 1,
   },
-  gameResultTime: {
-    fontSize: 13,
-    color: '#fff',
+  missionTime: {
+    fontSize: 12,
+    color: '#00F5FF',
     marginBottom: 4,
   },
   countdownContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4,
-    gap: 4,
+  },
+  countdownDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#00F5FF',
+    marginRight: 8,
+    shadowColor: '#00F5FF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 5,
   },
   countdownTime: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#DAA520',
+    color: '#00F5FF',
     letterSpacing: 1,
   },
   cutoffText: {
-    fontSize: 12,
-    color: '#991B1B',
+    fontSize: 11,
+    color: '#FF006E',
     marginTop: 4,
   },
-  gameCardRight: {
+  missionRight: {
     alignItems: 'flex-end',
   },
   statusBadge: {
@@ -412,39 +599,59 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   statusOpen: {
-    backgroundColor: 'transparent',
-    borderColor: '#DAA520',
+    backgroundColor: 'rgba(0, 245, 255, 0.1)',
+    borderColor: '#00F5FF',
+    shadowColor: '#00F5FF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 8,
   },
   statusClosed: {
-    backgroundColor: 'transparent',
+    backgroundColor: 'rgba(100, 100, 100, 0.1)',
     borderColor: '#666',
   },
   statusText: {
     fontSize: 10,
     fontWeight: 'bold',
+    color: '#00F5FF',
     letterSpacing: 1,
   },
   bottomNav: {
-    flexDirection: 'row',
-    backgroundColor: '#0B0B0F',
     borderTopWidth: 1,
-    borderTopColor: '#DAA520',
+    borderTopColor: 'rgba(157, 0, 255, 0.3)',
     paddingBottom: 8,
     paddingTop: 8,
+  },
+  bottomNavGradient: {
+    flexDirection: 'row',
   },
   navItem: {
     flex: 1,
     alignItems: 'center',
     paddingVertical: 8,
+    position: 'relative',
   },
   navText: {
-    fontSize: 11,
+    fontSize: 9,
     color: '#666',
     marginTop: 4,
+    letterSpacing: 1,
   },
   navTextActive: {
-    fontSize: 11,
-    color: '#DAA520',
+    fontSize: 9,
+    color: '#FF006E',
     marginTop: 4,
+    letterSpacing: 1,
+  },
+  navActiveBar: {
+    position: 'absolute',
+    bottom: 0,
+    width: 30,
+    height: 2,
+    backgroundColor: '#FF006E',
+    shadowColor: '#FF006E',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 5,
   },
 });
