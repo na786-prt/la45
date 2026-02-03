@@ -223,51 +223,61 @@ export default function BetScreen() {
     setCart(cart.filter(item => item.id !== id));
   };
 
-  const placeAllBets = async () => {
+  const placeAllBets = () => {
     if (cart.length === 0) {
       Alert.alert('Empty Cart', 'Please add bets to cart first');
       return;
     }
 
     const totalCost = cart.reduce((sum, item) => sum + item.totalAmount, 0);
-    
+
     if (balance < totalCost) {
       Alert.alert('Insufficient Balance', `You need ₹${totalCost} but have ₹${balance.toFixed(2)}`);
       return;
     }
 
-    Alert.alert(
-      'Confirm Bets',
-      `Place ${cart.length} bet(s) for total ₹${totalCost}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm',
-          onPress: async () => {
-            setLoading(true);
-            try {
-              for (const item of cart) {
-                await api.post('/bets/place', {
-                  lottery_id: id,
-                  bet_type: item.betType,
-                  numbers: item.numbers,
-                  quantity: item.quantity,
-                });
-              }
-              
-              Alert.alert('Success!', `All ${cart.length} bets placed successfully!`, [
-                { text: 'OK', onPress: () => router.back() }
-              ]);
-              setCart([]);
-            } catch (error: any) {
-              Alert.alert('Error', error.response?.data?.detail || 'Failed to place bets');
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-      ]
-    );
+    setConfirmModal(true);
+  };
+
+  const submitBets = async () => {
+    const cartSnapshot = [...cart];
+    const totalCost = cartSnapshot.reduce((sum, item) => sum + item.totalAmount, 0);
+    const totalPotential = cartSnapshot.reduce((sum, item) => sum + item.potentialWin, 0);
+    setLoading(true);
+    try {
+      for (const item of cartSnapshot) {
+        await api.post('/bets/place', {
+          lottery_id: id,
+          bet_type: item.betType,
+          numbers: item.numbers,
+          quantity: item.quantity,
+        });
+      }
+
+      setCart([]);
+      setConfirmModal(false);
+      const receiptPayload = {
+        gameName: gameName || 'TRIPLE WIN',
+        placedAt: new Date().toISOString(),
+        betCount: cartSnapshot.length,
+        totalAmount: totalCost,
+        potentialWin: totalPotential,
+        bets: cartSnapshot.map((item) => ({
+          position: item.position,
+          betType: item.betType,
+          numbers: item.numbers,
+          quantity: item.quantity,
+          totalAmount: item.totalAmount,
+          potentialWin: item.potentialWin,
+        })),
+      };
+      const encoded = encodeURIComponent(JSON.stringify(receiptPayload));
+      router.replace({ pathname: '/bet-receipt', params: { data: encoded } });
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to place bets');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const totalCartAmount = cart.reduce((sum, item) => sum + item.totalAmount, 0);
