@@ -55,7 +55,7 @@ export default function AdminLoginScreen() {
         <View style={styles.content}>
           <View style={styles.header}>
             <View style={styles.iconBadge}>
-              <Ionicons name="shield-checkmark" size={40} color="#00F5FF" />
+              <Ionicons name="shield-checkmark" size={40} color="#FFD700" />
             </View>
             <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>ADMIN ACCESS</Text>
             <Text style={[styles.subtitle, fontsLoaded && { fontFamily: 'Rajdhani' }]}>TRIPLE WIN CONTROL NODE</Text>
