@@ -714,6 +714,144 @@ async def get_admin_stats(admin = Depends(get_admin_user)):
         "pending_deposits": pending_deposits
     }
 
+# Admin Wallet Management
+@api_router.get("/admin/upi-settings")
+async def get_admin_upi_settings(admin = Depends(get_admin_user)):
+    """Get admin UPI settings"""
+    settings = await db.upi_settings.find_one({"_id": "admin_upi"})
+    if settings:
+        return serialize_doc(settings)
+    return {"upi_id": None, "upi_qr_base64": None}
+
+@api_router.post("/admin/upi-settings")
+async def update_upi_settings(request: UpdateUPISettingsRequest, admin = Depends(get_admin_user)):
+    """Update admin UPI settings"""
+    await db.upi_settings.update_one(
+        {"_id": "admin_upi"},
+        {"$set": {
+            "upi_id": request.upi_id,
+            "upi_qr_base64": request.upi_qr_base64,
+            "updated_at": datetime.utcnow()
+        }},
+        upsert=True
+    )
+    return {"success": True, "message": "UPI settings updated"}
+
+@api_router.get("/admin/deposit-requests")
+async def get_deposit_requests(admin = Depends(get_admin_user)):
+    """Get all deposit requests"""
+    requests = await db.deposit_requests.find({}).sort("created_at", -1).limit(100).to_list(100)
+    return [serialize_doc(r) for r in requests]
+
+@api_router.post("/admin/deposit-approve")
+async def approve_deposit(request: ApproveDepositRequest, admin = Depends(get_admin_user)):
+    """Approve or reject deposit request"""
+    deposit_req = await db.deposit_requests.find_one({"_id": ObjectId(request.request_id)})
+    if not deposit_req:
+        raise HTTPException(status_code=404, detail="Deposit request not found")
+    
+    if deposit_req['status'] != 'pending':
+        raise HTTPException(status_code=400, detail="Request already processed")
+    
+    if request.action == 'approve':
+        # Credit user wallet
+        await db.users.update_one(
+            {"_id": ObjectId(deposit_req['user_id'])},
+            {"$inc": {"wallet_balance": deposit_req['amount']}}
+        )
+        
+        # Update request status
+        await db.deposit_requests.update_one(
+            {"_id": ObjectId(request.request_id)},
+            {"$set": {
+                "status": "approved",
+                "admin_note": request.admin_note,
+                "processed_at": datetime.utcnow()
+            }}
+        )
+        
+        # Create transaction record
+        await db.transactions.insert_one({
+            "user_id": ObjectId(deposit_req['user_id']),
+            "type": "deposit",
+            "amount": deposit_req['amount'],
+            "utr_number": deposit_req['utr_number'],
+            "status": "completed",
+            "created_at": datetime.utcnow()
+        })
+        
+        return {"success": True, "message": "Deposit approved and credited"}
+    else:
+        # Reject request
+        await db.deposit_requests.update_one(
+            {"_id": ObjectId(request.request_id)},
+            {"$set": {
+                "status": "rejected",
+                "admin_note": request.admin_note,
+                "processed_at": datetime.utcnow()
+            }}
+        )
+        return {"success": True, "message": "Deposit rejected"}
+
+@api_router.get("/admin/withdrawal-requests")
+async def get_withdrawal_requests(admin = Depends(get_admin_user)):
+    """Get all withdrawal requests"""
+    requests = await db.withdrawal_requests.find({}).sort("created_at", -1).limit(100).to_list(100)
+    return [serialize_doc(r) for r in requests]
+
+@api_router.post("/admin/withdrawal-approve")
+async def approve_withdrawal(request: ApproveWithdrawalRequestModel, admin = Depends(get_admin_user)):
+    """Approve or reject withdrawal request"""
+    withdrawal_req = await db.withdrawal_requests.find_one({"_id": ObjectId(request.request_id)})
+    if not withdrawal_req:
+        raise HTTPException(status_code=404, detail="Withdrawal request not found")
+    
+    if withdrawal_req['status'] != 'pending':
+        raise HTTPException(status_code=400, detail="Request already processed")
+    
+    if request.action == 'approve':
+        # Deduct from user wallet (amount + fee)
+        await db.users.update_one(
+            {"_id": ObjectId(withdrawal_req['user_id'])},
+            {"$inc": {"wallet_balance": -withdrawal_req['total_deduction']}}
+        )
+        
+        # Update request status
+        await db.withdrawal_requests.update_one(
+            {"_id": ObjectId(request.request_id)},
+            {"$set": {
+                "status": "approved",
+                "transaction_id": request.transaction_id,
+                "admin_note": request.admin_note,
+                "processed_at": datetime.utcnow()
+            }}
+        )
+        
+        # Create transaction record
+        await db.transactions.insert_one({
+            "user_id": ObjectId(withdrawal_req['user_id']),
+            "type": "withdrawal",
+            "amount": withdrawal_req['amount'],
+            "fee": withdrawal_req['fee'],
+            "withdraw_type": withdrawal_req['withdraw_type'],
+            "transaction_id": request.transaction_id,
+            "status": "completed",
+            "created_at": datetime.utcnow()
+        })
+        
+        return {"success": True, "message": "Withdrawal approved and processed"}
+    else:
+        # Reject request
+        await db.withdrawal_requests.update_one(
+            {"_id": ObjectId(request.request_id)},
+            {"$set": {
+                "status": "rejected",
+                "admin_note": request.admin_note,
+                "processed_at": datetime.utcnow()
+            }}
+        )
+        return {"success": True, "message": "Withdrawal rejected"}
+
 @api_router.get("/admin/app-control")
 async def get_app_control(admin = Depends(get_admin_user)):
     control = await db.app_control.find_one({"_id": "status"})
