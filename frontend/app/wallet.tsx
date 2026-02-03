@@ -298,13 +298,13 @@ export default function WalletScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <LinearGradient
-        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.header}
       >
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
+          <Ionicons name="arrow-back" size={24} color="#FFD700" />
         </TouchableOpacity>
         <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>WALLET</Text>
         <View style={styles.placeholder} />
@@ -316,8 +316,8 @@ export default function WalletScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#00F5FF"
-            colors={['#00F5FF', '#FF006E']}
+            tintColor="#FFD700"
+            colors={['#FFD700', '#D4AF37']}
           />
         }
       >
@@ -325,7 +325,7 @@ export default function WalletScreen() {
         <View style={styles.balanceCardContainer}>
           <BlurView intensity={25} tint="dark" style={styles.balanceCard}>
             <LinearGradient
-              colors={['rgba(0, 245, 255, 0.3)', 'rgba(157, 0, 255, 0.3)']}
+              colors={['rgba(255, 215, 0, 0.3)', 'rgba(212, 175, 55, 0.3)']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.balanceGradient}
@@ -334,13 +334,12 @@ export default function WalletScreen() {
                 <Text style={[styles.balanceLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>
                   AVAILABLE BALANCE
                 </Text>
-                <Animated.Text style={[
+                <Text style={[
                   styles.balanceAmount,
-                  fontsLoaded && { fontFamily: 'Orbitron-Bold' },
-                  { opacity: glowIntensity }
+                  fontsLoaded && { fontFamily: 'Orbitron-Bold' }
                 ]}>
                   ₹{balance.toFixed(2)}
-                </Animated.Text>
+                </Text>
               </View>
               <View style={styles.balanceDiamond}>
                 <Text style={styles.diamondIcon}>◆</Text>
