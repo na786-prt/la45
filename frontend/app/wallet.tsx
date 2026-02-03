@@ -292,33 +292,37 @@ export default function WalletScreen() {
           {transactions.length === 0 ? (
             <Text style={styles.emptyText}>No transactions yet</Text>
           ) : (
-            transactions.slice(0, 10).map((txn: any, idx) => (
-              <View key={idx} style={styles.txnCard}>
-                <BlurView intensity={10} tint="dark" style={styles.txnBlur}>
-                  <View style={styles.txnContent}>
-                    <Ionicons 
-                      name={txn.type === 'deposit' ? 'arrow-down-circle' : txn.type === 'withdrawal' ? 'arrow-up-circle' : 'game-controller'} 
-                      size={20} 
-                      color={txn.type === 'deposit' ? '#00F5FF' : txn.type === 'withdrawal' ? '#FF006E' : '#9D00FF'} 
-                    />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text style={[styles.txnType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
-                        {txn.type.toUpperCase()}
-                      </Text>
-                      <Text style={styles.txnDate}>
-                        {new Date(txn.created_at).toLocaleDateString()}
-                      </Text>
+            transactions.slice(0, 10).map((txn: any, idx) => {
+              const isCredit = ['deposit', 'win_credit'].includes(txn.type);
+              const isDebit = ['withdrawal', 'bet_debit'].includes(txn.type);
+              const iconName = txn.type === 'deposit'
+                ? 'arrow-down-circle'
+                : txn.type === 'withdrawal'
+                  ? 'arrow-up-circle'
+                  : txn.type === 'win_credit'
+                    ? 'trophy'
+                    : 'game-controller';
+              const color = isCredit ? '#00F5FF' : '#FF006E';
+
+              return (
+                <View key={idx} style={styles.txnCard}>
+                  <BlurView intensity={10} tint="dark" style={styles.txnBlur}>
+                    <View style={styles.txnContent}>
+                      <Ionicons name={iconName} size={20} color={color} />
+                      <View style={{ flex: 1, marginLeft: 12 }}>
+                        <Text style={[styles.txnType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                          {txn.type.replace('_', ' ').toUpperCase()}
+                        </Text>
+                        <Text style={styles.txnDate}>
+                          {new Date(txn.created_at).toLocaleDateString()}
+                        </Text>
+                      </View>
+                      <Text style={[styles.txnAmount, { color }]}> {isCredit ? '+' : '-'}₹{txn.amount}</Text>
                     </View>
-                    <Text style={[
-                      styles.txnAmount,
-                      { color: txn.type === 'deposit' ? '#00F5FF' : '#FF006E' }
-                    ]}>
-                      {txn.type === 'deposit' ? '+' : '-'}₹{txn.amount}
-                    </Text>
-                  </View>
-                </BlurView>
-              </View>
-            ))
+                  </BlurView>
+                </View>
+              );
+            })
           )}
         </View>
 
