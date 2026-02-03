@@ -113,7 +113,7 @@ export default function AuthScreen() {
     try {
       const response = await api.post('/auth/create-mpin', { mobile, mpin });
       if (response.data.success && response.data.session_token) {
-        setSession(mobile, response.data.session_token);
+        setSession(response.data.session_token, response.data.is_admin || false);
         Alert.alert('Success', 'MPIN created successfully');
         router.replace('/home');
       }
@@ -134,7 +134,7 @@ export default function AuthScreen() {
     try {
       const response = await api.post('/auth/login-mpin', { mobile, mpin });
       if (response.data.success && response.data.session_token) {
-        setSession(mobile, response.data.session_token);
+        setSession(response.data.session_token, response.data.is_admin || false);
         router.replace('/home');
       }
     } catch (error: any) {
