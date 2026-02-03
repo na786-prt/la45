@@ -401,7 +401,7 @@ export default function BetScreen() {
                   style={styles.qtyButton}
                   onPress={() => { if (quantity < 999) setQuantity(quantity + 1); }}
                 >
-                  <Ionicons name="add" size={16} color="#00F5FF" />
+                  <Ionicons name="add" size={16} color="#FFD700" />
                 </TouchableOpacity>
               </View>
             </View>
