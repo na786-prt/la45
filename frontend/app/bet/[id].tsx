@@ -57,6 +57,12 @@ export default function BetScreen() {
   const [qtyDoubleAC, setQtyDoubleAC] = useState(0);
   const [qtyTripleABC, setQtyTripleABC] = useState(0);
 
+  // Validation error states
+  const [errorDoubleAB, setErrorDoubleAB] = useState('');
+  const [errorDoubleBC, setErrorDoubleBC] = useState('');
+  const [errorDoubleAC, setErrorDoubleAC] = useState('');
+  const [errorTripleABC, setErrorTripleABC] = useState('');
+
   const glowAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const scanAnim = useRef(new Animated.Value(0)).current;
@@ -136,9 +142,51 @@ export default function BetScreen() {
     setTimeRemaining(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
   };
 
+  const validateDouble = (value: string, setError: (msg: string) => void): boolean => {
+    if (!value) {
+      setError('Enter 2 digits!');
+      return false;
+    }
+    if (value.length !== 2) {
+      setError('Must be exactly 2 digits (00-99)');
+      return false;
+    }
+    setError('');
+    return true;
+  };
+
+  const validateTriple = (value: string): boolean => {
+    if (!value) {
+      setErrorTripleABC('Enter 3 digits!');
+      return false;
+    }
+    if (value.length !== 3) {
+      setErrorTripleABC('Must be exactly 3 digits (000-999)');
+      return false;
+    }
+    setErrorTripleABC('');
+    return true;
+  };
+
   const addToCart = (position: string, betType: 'single' | 'double' | 'triple', numbers: string, quantity: number) => {
     if (!numbers) {
       Alert.alert('Error', 'Please enter numbers');
+      return;
+    }
+
+    // Validation for double
+    if (betType === 'double') {
+      let errorSetter = setErrorDoubleAB;
+      if (position === 'doubleBC') errorSetter = setErrorDoubleBC;
+      if (position === 'doubleAC') errorSetter = setErrorDoubleAC;
+      
+      if (!validateDouble(numbers, errorSetter)) {
+        return;
+      }
+    }
+
+    // Validation for triple
+    if (betType === 'triple' && !validateTriple(numbers)) {
       return;
     }
 
@@ -231,7 +279,10 @@ export default function BetScreen() {
     maxDigits: number,
     betType: 'single' | 'double' | 'triple',
     position: string,
-    isTriple: boolean = false
+    isTriple: boolean = false,
+    error: string = '',
+    creativeLabelTop: string,
+    creativeLabelBottom: string
   ) => (
     <View style={styles.betCard}>
       <BlurView intensity={isTriple ? 25 : 15} tint="dark" style={styles.betBlur}>
@@ -262,6 +313,11 @@ export default function BetScreen() {
             )}
           </View>
 
+          {/* Creative Label */}
+          <Text style={[styles.creativeLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+            {creativeLabelTop}
+          </Text>
+
           <View style={styles.numberInputContainer}>
             {isTriple && (
               <Animated.View style={[styles.scanLine, { transform: [{ translateX: scanPosition }] }]} />
@@ -271,6 +327,7 @@ export default function BetScreen() {
                 style={[
                   styles.numberInput,
                   isTriple && styles.numberInputPremium,
+                  error ? styles.numberInputError : null,
                   fontsLoaded && { fontFamily: 'Orbitron-Bold' }
                 ]}
                 value={value}
@@ -278,6 +335,11 @@ export default function BetScreen() {
                   const cleaned = text.replace(/[^0-9]/g, '');
                   if (cleaned.length <= maxDigits) {
                     setValue(cleaned);
+                    // Clear error when user types
+                    if (betType === 'double' && position === 'doubleAB') setErrorDoubleAB('');
+                    if (betType === 'double' && position === 'doubleBC') setErrorDoubleBC('');
+                    if (betType === 'double' && position === 'doubleAC') setErrorDoubleAC('');
+                    if (betType === 'triple') setErrorTripleABC('');
                   }
                 }}
                 keyboardType="number-pad"
@@ -287,6 +349,16 @@ export default function BetScreen() {
               />
             </Animated.View>
           </View>
+
+          {/* Error Message */}
+          {error && (
+            <Text style={styles.errorText}>⚠️ {error}</Text>
+          )}
+
+          {/* Creative Bottom Label */}
+          <Text style={[styles.creativeLabelSmall, fontsLoaded && { fontFamily: 'Rajdhani' }]}>
+            {creativeLabelBottom}
+          </Text>
 
           <View style={styles.betFooter}>
             <View style={styles.qtyContainer}>
@@ -408,9 +480,9 @@ export default function BetScreen() {
               </Text>
               <View style={styles.scanLine2} />
             </View>
-            {renderBetRow('A', singleA, setSingleA, qtySingleA, setQtySingleA, 1, 'single', 'singleA')}
-            {renderBetRow('B', singleB, setSingleB, qtySingleB, setQtySingleB, 1, 'single', 'singleB')}
-            {renderBetRow('C', singleC, setSingleC, qtySingleC, setQtySingleC, 1, 'single', 'singleC')}
+            {renderBetRow('A', singleA, setSingleA, qtySingleA, setQtySingleA, 1, 'single', 'singleA', false, '', 'PICK YOUR LUCKY DIGIT ⚡', 'Choose 0-9')}
+            {renderBetRow('B', singleB, setSingleB, qtySingleB, setQtySingleB, 1, 'single', 'singleB', false, '', 'PICK YOUR LUCKY DIGIT ⚡', 'Choose 0-9')}
+            {renderBetRow('C', singleC, setSingleC, qtySingleC, setQtySingleC, 1, 'single', 'singleC', false, '', 'PICK YOUR LUCKY DIGIT ⚡', 'Choose 0-9')}
           </View>
 
           <View style={styles.section}>
@@ -420,9 +492,9 @@ export default function BetScreen() {
               </Text>
               <View style={styles.scanLine2} />
             </View>
-            {renderBetRow('AB', doubleAB, setDoubleAB, qtyDoubleAB, setQtyDoubleAB, 2, 'double', 'doubleAB')}
-            {renderBetRow('BC', doubleBC, setDoubleBC, qtyDoubleBC, setQtyDoubleBC, 2, 'double', 'doubleBC')}
-            {renderBetRow('AC', doubleAC, setDoubleAC, qtyDoubleAC, setQtyDoubleAC, 2, 'double', 'doubleAC')}
+            {renderBetRow('AB', doubleAB, setDoubleAB, qtyDoubleAB, setQtyDoubleAB, 2, 'double', 'doubleAB', false, errorDoubleAB, 'SELECT 2-DIGIT COMBO ⚡', 'Enter 00-99 only')}
+            {renderBetRow('BC', doubleBC, setDoubleBC, qtyDoubleBC, setQtyDoubleBC, 2, 'double', 'doubleBC', false, errorDoubleBC, 'SELECT 2-DIGIT COMBO ⚡', 'Enter 00-99 only')}
+            {renderBetRow('AC', doubleAC, setDoubleAC, qtyDoubleAC, setQtyDoubleAC, 2, 'double', 'doubleAC', false, errorDoubleAC, 'SELECT 2-DIGIT COMBO ⚡', 'Enter 00-99 only')}
           </View>
 
           <View style={styles.section}>
@@ -435,7 +507,7 @@ export default function BetScreen() {
             <Text style={[styles.sectionNote, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
               ⚡ BC MATCH BONUS: ₹500 | JACKPOT: ₹10,000
             </Text>
-            {renderBetRow('ABC', tripleABC, setTripleABC, qtyTripleABC, setQtyTripleABC, 3, 'triple', 'tripleABC', true)}
+            {renderBetRow('ABC', tripleABC, setTripleABC, qtyTripleABC, setQtyTripleABC, 3, 'triple', 'tripleABC', true, errorTripleABC, 'JACKPOT NUMBER 💎 3-DIGITS ⚡', 'Enter 000-999 only')}
           </View>
 
           <View style={{ height: cart.length > 0 ? 180 : 60 }} />
@@ -521,17 +593,21 @@ const styles = StyleSheet.create({
   sectionNote: { fontSize: 11, color: '#9D00FF', marginBottom: 12, letterSpacing: 1 },
   betCard: { marginBottom: 12, borderRadius: 12, overflow: 'hidden' },
   betBlur: { borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(157, 0, 255, 0.5)' },
-  betGradient: { padding: 16 },
-  betHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  betGradient: { padding: 14 },
+  betHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   betLabelContainer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   betLabel: { fontSize: 16, fontWeight: 'bold', color: '#00F5FF', letterSpacing: 2 },
   betPayout: { fontSize: 11, color: '#9D00FF' },
   premiumBadge: { backgroundColor: 'rgba(255, 0, 110, 0.2)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, borderWidth: 1, borderColor: '#FF006E' },
   premiumText: { fontSize: 9, color: '#FF006E', letterSpacing: 1 },
-  numberInputContainer: { position: 'relative', marginBottom: 12, overflow: 'hidden', borderRadius: 8 },
+  creativeLabel: { fontSize: 12, color: '#00F5FF', marginBottom: 6, letterSpacing: 1 },
+  creativeLabelSmall: { fontSize: 10, color: '#666', marginTop: 4, marginBottom: 8 },
+  numberInputContainer: { position: 'relative', marginBottom: 4, overflow: 'hidden', borderRadius: 6 },
   scanLine: { position: 'absolute', top: 0, left: 0, width: 4, height: '100%', backgroundColor: '#00F5FF', shadowColor: '#00F5FF', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 10, zIndex: 10 },
-  numberInput: { backgroundColor: 'rgba(0, 0, 0, 0.5)', paddingVertical: 16, paddingHorizontal: 16, borderRadius: 8, borderWidth: 2, borderColor: '#00F5FF', fontSize: 28, fontWeight: 'bold', color: '#00F5FF', textAlign: 'center', letterSpacing: 10, shadowColor: '#00F5FF', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.8, shadowRadius: 15 },
+  numberInput: { backgroundColor: 'rgba(0, 0, 0, 0.5)', paddingVertical: 12, paddingHorizontal: 12, borderRadius: 6, borderWidth: 2, borderColor: '#00F5FF', fontSize: 24, fontWeight: 'bold', color: '#00F5FF', textAlign: 'center', letterSpacing: 8, shadowColor: '#00F5FF', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.8, shadowRadius: 12 },
   numberInputPremium: { borderWidth: 3, borderColor: '#FF006E', backgroundColor: 'rgba(255, 0, 110, 0.1)', shadowColor: '#FF006E', shadowRadius: 20 },
+  numberInputError: { borderColor: '#FF006E', borderWidth: 2, backgroundColor: 'rgba(255, 0, 110, 0.15)' },
+  errorText: { fontSize: 11, color: '#FF006E', marginTop: 4, marginBottom: 4 },
   betFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   qtyContainer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   qtyLabel: { fontSize: 11, color: '#666', letterSpacing: 1 },
