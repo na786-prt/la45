@@ -532,7 +532,7 @@ export default function WalletScreen() {
                         <Ionicons 
                           name={copied ? "checkmark-circle" : "copy-outline"} 
                           size={24} 
-                          color={copied ? "#00F5FF" : "#FF006E"} 
+                          color={copied ? "#50C878" : "#FFD700"} 
                         />
                         <Text style={[styles.copyText, copied && styles.copyTextSuccess]}>
                           {copied ? 'COPIED!' : 'TAP TO COPY'}
