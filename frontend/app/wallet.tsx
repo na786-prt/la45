@@ -353,7 +353,7 @@ export default function WalletScreen() {
         <View style={styles.actionsContainer}>
           <TouchableOpacity style={styles.actionButton} onPress={openDepositModal}>
             <LinearGradient
-              colors={['#9D00FF', '#FF006E']}
+              colors={['#FFD700', '#D4AF37']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.actionGradient}
@@ -590,7 +590,7 @@ export default function WalletScreen() {
 
                     <TouchableOpacity style={styles.submitButton} onPress={submitDeposit}>
                       <LinearGradient
-                        colors={['#9D00FF', '#FF006E']}
+                        colors={['#FFD700', '#D4AF37']}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 0 }}
                         style={styles.submitGradient}
