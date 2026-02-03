@@ -115,8 +115,7 @@ export default function AdminTransactionsScreen() {
   const renderStatus = (status: string) => {
     const color = status === 'approved' ? '#00F5FF' : status === 'rejected' ? '#FF006E' : '#9D00FF';
     return (
-      <View style={[styles.statusPill, { borderColor: color }]}
-        >
+      <View style={[styles.statusPill, { borderColor: color }]}>
         <Text style={[styles.statusText, { color }]}>{status.toUpperCase()}</Text>
       </View>
     );
