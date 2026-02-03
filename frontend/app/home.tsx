@@ -144,27 +144,14 @@ export default function HomeScreen() {
           end={{ x: 1, y: 0 }}
           style={styles.header}
         >
-          <TouchableOpacity style={styles.menuButton}>
-            <Ionicons name="menu-outline" size={28} color="#FFD700" />
-          </TouchableOpacity>
+          <View style={styles.placeholder} />
           
-          <Animated.View style={{ opacity: glowIntensity }}>
-            <Text style={[styles.logo, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
-              TRIPLE WIN
-            </Text>
-          </Animated.View>
+          <Text style={[styles.logo, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+            TRIPLE WIN
+          </Text>
           
-          <TouchableOpacity style={styles.addButton} onPress={() => router.push('/wallet')}>
-            <LinearGradient
-              colors={['#FFD700', '#D4AF37']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.addButtonGradient}
-            >
-              <Text style={[styles.addButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
-                +₹
-              </Text>
-            </LinearGradient>
+          <TouchableOpacity style={styles.resultsButton} onPress={() => router.push('/results')}>
+            <Ionicons name="trophy-outline" size={24} color="#FFD700" />
           </TouchableOpacity>
         </LinearGradient>
 
@@ -181,15 +168,14 @@ export default function HomeScreen() {
                 <Text style={[styles.balanceLabel, fontsLoaded && { fontFamily: 'Orbitron' }]}>
                   AVAILABLE BALANCE
                 </Text>
-                <Animated.Text 
+                <Text 
                   style={[
                     styles.balanceAmount, 
-                    fontsLoaded && { fontFamily: 'Orbitron-Bold' },
-                    { opacity: glowIntensity }
+                    fontsLoaded && { fontFamily: 'Orbitron-Bold' }
                   ]}
                 >
                   ₹{balance.toFixed(2)}
-                </Animated.Text>
+                </Text>
               </View>
               <View style={styles.balanceDeco}>
                 <View style={styles.hexagon}>
