@@ -6,6 +6,8 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
+  Alert,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -20,18 +22,22 @@ export default function AdminReportsScreen() {
   const fontsLoaded = useCustomFonts();
   const [reports, setReports] = useState<any>(null);
   const [games, setGames] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [dateFilter, setDateFilter] = useState('today');
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     loadGames();
+    loadUsers();
     loadReports();
   }, []);
 
   useEffect(() => {
     loadReports();
-  }, [selectedGame, dateFilter]);
+  }, [selectedGame, selectedUser, dateFilter]);
 
   const loadGames = async () => {
     try {
@@ -42,10 +48,20 @@ export default function AdminReportsScreen() {
     }
   };
 
+  const loadUsers = async () => {
+    try {
+      const response = await api.get('/admin/users');
+      setUsers(response.data);
+    } catch (error) {
+      console.error('Failed to load users:', error);
+    }
+  };
+
   const loadReports = async () => {
     try {
       const params: any = {};
       if (selectedGame) params.lottery_id = selectedGame;
+      if (selectedUser) params.user_id = selectedUser;
       
       // Date filtering
       const today = new Date();
@@ -75,6 +91,130 @@ export default function AdminReportsScreen() {
     setRefreshing(false);
   };
 
+  const downloadCSV = async () => {
+    setDownloading(true);
+    try {
+      const params: any = {};
+      if (selectedGame) params.lottery_id = selectedGame;
+      if (selectedUser) params.user_id = selectedUser;
+      
+      const today = new Date();
+      const ist = new Date(today.getTime() + (5.5 * 60 * 60 * 1000));
+      
+      if (dateFilter === 'today') {
+        params.date_from = ist.toISOString().split('T')[0];
+        params.date_to = ist.toISOString().split('T')[0];
+      } else if (dateFilter === 'week') {
+        const weekAgo = new Date(ist.getTime() - 7 * 24 * 60 * 60 * 1000);
+        params.date_from = weekAgo.toISOString().split('T')[0];
+      } else if (dateFilter === 'month') {
+        const monthAgo = new Date(ist.getTime() - 30 * 24 * 60 * 60 * 1000);
+        params.date_from = monthAgo.toISOString().split('T')[0];
+      }
+      
+      // Create query string
+      const queryString = Object.keys(params).map(key => `${key}=${params[key]}`).join('&');
+      const url = `/api/admin/reports/export/csv?${queryString}`;
+      
+      // For web, open in new tab
+      const response = await api.get(url, { responseType: 'blob' });
+      const blob = new Blob([response.data], { type: 'text/csv' });
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `report_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      Alert.alert('Success', 'CSV report downloaded successfully!');
+    } catch (error) {
+      console.error('Download error:', error);
+      Alert.alert('Error', 'Failed to download report. Try again.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const downloadPDF = async () => {
+    setDownloading(true);
+    try {
+      // Generate PDF content as HTML
+      let html = `
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial; padding: 20px; background: #000; color: #FFD700; }
+            h1 { color: #FFD700; text-align: center; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #FFD700; padding: 10px; text-align: left; }
+            th { background: #1a1a1a; }
+            .summary { margin-top: 30px; padding: 20px; background: #1a1a1a; border-radius: 10px; }
+            .profit { color: #50C878; }
+            .loss { color: #E0115F; }
+          </style>
+        </head>
+        <body>
+          <h1>TRIPLE WIN - Bet Report</h1>
+          <p>Generated: ${new Date().toLocaleString()}</p>
+          <p>Filter: ${dateFilter.toUpperCase()}</p>
+          
+          <div class="summary">
+            <h2>Summary</h2>
+            <p>Total Bets: ${reports?.total_bets || 0}</p>
+            <p>Total Amount: ₹${reports?.total_amount?.toFixed(2) || 0}</p>
+            <p>Total Payouts: ₹${reports?.total_win_amount?.toFixed(2) || 0}</p>
+            <p class="${(reports?.profit || 0) >= 0 ? 'profit' : 'loss'}">
+              Profit/Loss: ₹${Math.abs(reports?.profit || 0).toFixed(2)} ${(reports?.profit || 0) >= 0 ? '(Profit)' : '(Loss)'}
+            </p>
+          </div>
+
+          <h2>Bet Type Breakdown</h2>
+          <table>
+            <tr><th>Type</th><th>Quantity</th><th>Amount</th><th>Payouts</th><th>Profit</th></tr>
+            <tr>
+              <td>Single (A,B,C)</td>
+              <td>${reports?.bet_type_stats?.single?.quantity || 0}</td>
+              <td>₹${reports?.bet_type_stats?.single?.amount?.toFixed(2) || 0}</td>
+              <td>₹${reports?.bet_type_stats?.single?.win?.toFixed(2) || 0}</td>
+              <td>₹${reports?.bet_type_stats?.single?.profit?.toFixed(2) || 0}</td>
+            </tr>
+            <tr>
+              <td>Double (AB,BC,AC)</td>
+              <td>${reports?.bet_type_stats?.double?.quantity || 0}</td>
+              <td>₹${reports?.bet_type_stats?.double?.amount?.toFixed(2) || 0}</td>
+              <td>₹${reports?.bet_type_stats?.double?.win?.toFixed(2) || 0}</td>
+              <td>₹${reports?.bet_type_stats?.double?.profit?.toFixed(2) || 0}</td>
+            </tr>
+            <tr>
+              <td>Triple (ABC)</td>
+              <td>${reports?.bet_type_stats?.triple?.quantity || 0}</td>
+              <td>₹${reports?.bet_type_stats?.triple?.amount?.toFixed(2) || 0}</td>
+              <td>₹${reports?.bet_type_stats?.triple?.win?.toFixed(2) || 0}</td>
+              <td>₹${reports?.bet_type_stats?.triple?.profit?.toFixed(2) || 0}</td>
+            </tr>
+          </table>
+        </body>
+        </html>
+      `;
+      
+      // Open print dialog for PDF
+      const printWindow = window.open('', '_blank');
+      if (printWindow) {
+        printWindow.document.write(html);
+        printWindow.document.close();
+        printWindow.print();
+      }
+      
+      Alert.alert('Success', 'PDF report opened for printing!');
+    } catch (error) {
+      console.error('PDF error:', error);
+      Alert.alert('Error', 'Failed to generate PDF. Try again.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <LinearGradient
@@ -93,6 +233,44 @@ export default function AdminReportsScreen() {
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFD700" />}
       >
+        {/* Download Buttons */}
+        <View style={styles.downloadSection}>
+          <TouchableOpacity 
+            style={[styles.downloadButton, downloading && { opacity: 0.5 }]} 
+            onPress={downloadCSV}
+            disabled={downloading}
+          >
+            <LinearGradient
+              colors={['#50C878', '#3da861']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.downloadGradient}
+            >
+              <Ionicons name="document-text" size={18} color="#000" />
+              <Text style={[styles.downloadText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                DOWNLOAD CSV
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.downloadButton, downloading && { opacity: 0.5 }]} 
+            onPress={downloadPDF}
+            disabled={downloading}
+          >
+            <LinearGradient
+              colors={['#E0115F', '#b80e4d']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.downloadGradient}
+            >
+              <Ionicons name="print" size={18} color="#fff" />
+              <Text style={[styles.downloadText, { color: '#fff' }, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                PRINT PDF
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+
         {/* Date Filter */}
         <View style={styles.filterSection}>
           <Text style={[styles.filterLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>DATE RANGE</Text>
@@ -135,6 +313,30 @@ export default function AdminReportsScreen() {
           </ScrollView>
         </View>
 
+        {/* User Filter */}
+        <View style={styles.filterSection}>
+          <Text style={[styles.filterLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>USER</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.gameFilter}>
+            <TouchableOpacity
+              style={[styles.gameButton, !selectedUser && styles.gameButtonActive]}
+              onPress={() => setSelectedUser(null)}
+            >
+              <Text style={[styles.gameText, !selectedUser && styles.gameTextActive]}>ALL USERS</Text>
+            </TouchableOpacity>
+            {users.slice(0, 20).map((user) => (
+              <TouchableOpacity
+                key={user._id}
+                style={[styles.gameButton, selectedUser === user._id && styles.gameButtonActive]}
+                onPress={() => setSelectedUser(user._id)}
+              >
+                <Text style={[styles.gameText, selectedUser === user._id && styles.gameTextActive]}>
+                  {user.mobile}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
         {/* Summary Cards */}
         {reports && (
           <>
@@ -169,6 +371,169 @@ export default function AdminReportsScreen() {
                   ₹{Math.abs(reports.profit || 0).toFixed(0)}
                 </Text>
                 <Text style={styles.summaryLabel}>{reports.profit >= 0 ? 'Profit' : 'Loss'}</Text>
+              </BlurView>
+            </View>
+
+            {/* Bet Type Breakdown */}
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                /// BET TYPE BREAKDOWN
+              </Text>
+              
+              {/* Single Digit */}
+              <BlurView intensity={15} tint="dark" style={styles.betTypeCard}>
+                <View style={styles.betTypeHeader}>
+                  <View style={styles.betTypeIcon}>
+                    <Text style={styles.betTypeIconText}>1</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.betTypeName, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>SINGLE DIGIT</Text>
+                    <Text style={styles.betTypeSubtitle}>A, B, C positions</Text>
+                  </View>
+                  <View style={styles.betTypeQuantity}>
+                    <Text style={[styles.quantityValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                      {reports.bet_type_stats?.single?.quantity || 0}
+                    </Text>
+                    <Text style={styles.quantityLabel}>BETS</Text>
+                  </View>
+                </View>
+                <View style={styles.betTypeStats}>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Amount</Text>
+                    <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      ₹{reports.bet_type_stats?.single?.amount?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Payouts</Text>
+                    <Text style={[styles.statValue, { color: '#E0115F' }, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      ₹{reports.bet_type_stats?.single?.win?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Profit</Text>
+                    <Text style={[
+                      styles.statValue, 
+                      { color: (reports.bet_type_stats?.single?.profit || 0) >= 0 ? '#50C878' : '#E0115F' },
+                      fontsLoaded && { fontFamily: 'Orbitron' }
+                    ]}>
+                      ₹{reports.bet_type_stats?.single?.profit?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.positionRow}>
+                  <View style={styles.positionBadge}>
+                    <Text style={styles.positionText}>A: {reports.bet_type_stats?.single?.types?.A || 0}</Text>
+                  </View>
+                  <View style={styles.positionBadge}>
+                    <Text style={styles.positionText}>B: {reports.bet_type_stats?.single?.types?.B || 0}</Text>
+                  </View>
+                  <View style={styles.positionBadge}>
+                    <Text style={styles.positionText}>C: {reports.bet_type_stats?.single?.types?.C || 0}</Text>
+                  </View>
+                </View>
+              </BlurView>
+
+              {/* Double Digit */}
+              <BlurView intensity={15} tint="dark" style={styles.betTypeCard}>
+                <View style={styles.betTypeHeader}>
+                  <View style={[styles.betTypeIcon, { backgroundColor: 'rgba(212, 175, 55, 0.3)' }]}>
+                    <Text style={styles.betTypeIconText}>2</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.betTypeName, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>DOUBLE DIGIT</Text>
+                    <Text style={styles.betTypeSubtitle}>AB, BC, AC combinations</Text>
+                  </View>
+                  <View style={styles.betTypeQuantity}>
+                    <Text style={[styles.quantityValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                      {reports.bet_type_stats?.double?.quantity || 0}
+                    </Text>
+                    <Text style={styles.quantityLabel}>BETS</Text>
+                  </View>
+                </View>
+                <View style={styles.betTypeStats}>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Amount</Text>
+                    <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      ₹{reports.bet_type_stats?.double?.amount?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Payouts</Text>
+                    <Text style={[styles.statValue, { color: '#E0115F' }, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      ₹{reports.bet_type_stats?.double?.win?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Profit</Text>
+                    <Text style={[
+                      styles.statValue, 
+                      { color: (reports.bet_type_stats?.double?.profit || 0) >= 0 ? '#50C878' : '#E0115F' },
+                      fontsLoaded && { fontFamily: 'Orbitron' }
+                    ]}>
+                      ₹{reports.bet_type_stats?.double?.profit?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.positionRow}>
+                  <View style={styles.positionBadge}>
+                    <Text style={styles.positionText}>AB: {reports.bet_type_stats?.double?.types?.AB || 0}</Text>
+                  </View>
+                  <View style={styles.positionBadge}>
+                    <Text style={styles.positionText}>BC: {reports.bet_type_stats?.double?.types?.BC || 0}</Text>
+                  </View>
+                  <View style={styles.positionBadge}>
+                    <Text style={styles.positionText}>AC: {reports.bet_type_stats?.double?.types?.AC || 0}</Text>
+                  </View>
+                </View>
+              </BlurView>
+
+              {/* Triple Digit */}
+              <BlurView intensity={15} tint="dark" style={styles.betTypeCard}>
+                <View style={styles.betTypeHeader}>
+                  <View style={[styles.betTypeIcon, { backgroundColor: 'rgba(80, 200, 120, 0.3)', borderColor: '#50C878' }]}>
+                    <Text style={[styles.betTypeIconText, { color: '#50C878' }]}>3</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.betTypeName, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>TRIPLE DIGIT</Text>
+                    <Text style={styles.betTypeSubtitle}>ABC exact match</Text>
+                  </View>
+                  <View style={styles.betTypeQuantity}>
+                    <Text style={[styles.quantityValue, { color: '#50C878' }, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                      {reports.bet_type_stats?.triple?.quantity || 0}
+                    </Text>
+                    <Text style={styles.quantityLabel}>BETS</Text>
+                  </View>
+                </View>
+                <View style={styles.betTypeStats}>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Amount</Text>
+                    <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      ₹{reports.bet_type_stats?.triple?.amount?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Payouts</Text>
+                    <Text style={[styles.statValue, { color: '#E0115F' }, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      ₹{reports.bet_type_stats?.triple?.win?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                  <View style={styles.betTypeStat}>
+                    <Text style={styles.statLabel}>Profit</Text>
+                    <Text style={[
+                      styles.statValue, 
+                      { color: (reports.bet_type_stats?.triple?.profit || 0) >= 0 ? '#50C878' : '#E0115F' },
+                      fontsLoaded && { fontFamily: 'Orbitron' }
+                    ]}>
+                      ₹{reports.bet_type_stats?.triple?.profit?.toFixed(0) || 0}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.positionRow}>
+                  <View style={[styles.positionBadge, { backgroundColor: 'rgba(80, 200, 120, 0.2)', borderColor: '#50C878' }]}>
+                    <Text style={[styles.positionText, { color: '#50C878' }]}>ABC: {reports.bet_type_stats?.triple?.types?.ABC || 0}</Text>
+                  </View>
+                </View>
               </BlurView>
             </View>
 
@@ -238,6 +603,8 @@ export default function AdminReportsScreen() {
             </View>
           </>
         )}
+        
+        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -256,7 +623,11 @@ const styles = StyleSheet.create({
   backButton: { padding: 8 },
   title: { fontSize: 18, color: '#FFD700', letterSpacing: 1.5 },
   placeholder: { width: 40 },
-  filterSection: { padding: 16, paddingBottom: 8 },
+  downloadSection: { flexDirection: 'row', padding: 16, gap: 12 },
+  downloadButton: { flex: 1, borderRadius: 10, overflow: 'hidden' },
+  downloadGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, gap: 8 },
+  downloadText: { fontSize: 12, color: '#000', letterSpacing: 1 },
+  filterSection: { padding: 16, paddingTop: 0, paddingBottom: 8 },
   filterLabel: { fontSize: 12, color: '#D4AF37', marginBottom: 10, letterSpacing: 1 },
   filterRow: { flexDirection: 'row', gap: 8 },
   filterButton: {
@@ -302,6 +673,45 @@ const styles = StyleSheet.create({
   summaryLabel: { fontSize: 11, color: '#888', marginTop: 4 },
   section: { padding: 16 },
   sectionTitle: { fontSize: 13, color: '#D4AF37', marginBottom: 12, letterSpacing: 2 },
+  betTypeCard: {
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.3)',
+  },
+  betTypeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  betTypeIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 215, 0, 0.2)',
+    borderWidth: 1,
+    borderColor: '#FFD700',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  betTypeIconText: { fontSize: 18, color: '#FFD700', fontWeight: 'bold' },
+  betTypeName: { fontSize: 16, color: '#FFFDD0' },
+  betTypeSubtitle: { fontSize: 11, color: '#888', marginTop: 2 },
+  betTypeQuantity: { alignItems: 'center' },
+  quantityValue: { fontSize: 24, color: '#FFD700' },
+  quantityLabel: { fontSize: 9, color: '#888', letterSpacing: 1 },
+  betTypeStats: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)' },
+  betTypeStat: { alignItems: 'center' },
+  statLabel: { fontSize: 10, color: '#666' },
+  statValue: { fontSize: 16, color: '#FFD700', marginTop: 4 },
+  positionRow: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
+  positionBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 215, 0, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.3)',
+  },
+  positionText: { fontSize: 11, color: '#D4AF37', letterSpacing: 1 },
   lotteryCard: {
     padding: 16,
     borderRadius: 12,
