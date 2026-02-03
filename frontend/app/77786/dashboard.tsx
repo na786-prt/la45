@@ -147,13 +147,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/control')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="settings" size={22} color="#FF006E" />
+              <Ionicons name="settings" size={22} color="#B76E79" />
             </View>
             <View style={styles.actionContent}>
               <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>App Control</Text>
               <Text style={styles.actionDesc}>System settings & maintenance</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
+            <Ionicons name="chevron-forward" size={20} color="#FFD700" />
           </TouchableOpacity>
 
           <TouchableOpacity
