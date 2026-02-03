@@ -1,21 +1,13 @@
 #!/usr/bin/env python3
 """
-Comprehensive Backend API Testing for TRIPLE WIN Cyberpunk Mobile App
-Tests all backend endpoints as specified in the review request:
-- POST /api/auth/send-otp (with mobile: "9876543210")
-- POST /api/auth/verify-otp (with mobile: "9876543210", otp: "123456")
-- POST /api/auth/login-mpin (with mobile: "9876543210", mpin: "123456")
-- GET /api/games/active
-- GET /api/wallet/balance (with auth token)
-- GET /api/wallet/transactions (with auth token)
-- GET /api/wallet/pending-requests (with auth token)
-- GET /api/results/history
-- GET /api/app-control
-- POST /api/auth/admin-login (username: "00786", password: "Thala@567890")
-- GET /api/admin/dashboard (with admin token)
-- GET /api/admin/users (with admin token)
-- GET /api/admin/reports/bets (with admin token)
-- GET /api/admin/games (with admin token)
+Backend API Testing for TRIPLE WIN Lottery App
+Focus: Enhanced Admin Reports with Filters and Download
+
+Testing the newly implemented enhanced admin reports API endpoints:
+- GET /api/admin/reports/bets (with various filters)
+- GET /api/admin/reports/export/csv (CSV export with filters)
+
+Admin Credentials: username="00786", password="Thala@567890"
 """
 
 import requests
