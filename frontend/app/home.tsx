@@ -199,7 +199,7 @@ export default function HomeScreen() {
         <View style={styles.balanceCardContainer}>
           <BlurView intensity={20} tint="dark" style={styles.balanceCard}>
             <LinearGradient
-              colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+              colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.2)']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.balanceGradient}
