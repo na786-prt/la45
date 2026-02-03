@@ -738,8 +738,8 @@ async def get_admin_stats(admin = Depends(get_admin_user)):
     async for bet in today_bets_cursor:
         today_bet_amount += bet.get('bet_amount', 0)
     
-    pending_withdrawals = await db.transactions.count_documents({"type": "withdraw", "status": "pending"})
-    pending_deposits = await db.transactions.count_documents({"type": "add_money", "status": "pending"})
+    pending_withdrawals = await db.withdrawal_requests.count_documents({"status": "pending"})
+    pending_deposits = await db.deposit_requests.count_documents({"status": "pending"})
     
     return {
         "total_users": total_users,
