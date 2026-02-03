@@ -3,12 +3,16 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, A
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import api from '../../utils/api';
 import { useAuthStore } from '../../store/authStore';
+import useCustomFonts from '../../hooks/useFonts';
 
 export default function AdminDashboard() {
   const router = useRouter();
   const { clearSession } = useAuthStore();
+  const fontsLoaded = useCustomFonts();
   const [stats, setStats] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -47,62 +51,67 @@ export default function AdminDashboard() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FF6B6B" />}>
-        <View style={styles.header}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00F5FF" />}>
+        <LinearGradient
+          colors={['rgba(157, 0, 255, 0.35)', 'rgba(255, 0, 110, 0.35)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.header}
+        >
           <View>
-            <Text style={styles.title}>Admin Dashboard</Text>
-            <Text style={styles.subtitle}>TRIPLE WIN Control Panel</Text>
+            <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>ADMIN DASHBOARD</Text>
+            <Text style={[styles.subtitle, fontsLoaded && { fontFamily: 'Rajdhani' }]}>TRIPLE WIN CONTROL PANEL</Text>
           </View>
           <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Ionicons name="log-out-outline" size={24} color="#fff" />
+            <Ionicons name="log-out-outline" size={22} color="#00F5FF" />
           </TouchableOpacity>
-        </View>
+        </LinearGradient>
 
         {stats && (
           <View style={styles.statsContainer}>
-            <View style={styles.statCard}>
-              <Ionicons name="people" size={32} color="#8B5CF6" />
-              <Text style={styles.statValue}>{stats.total_users}</Text>
-              <Text style={styles.statLabel}>Total Users</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Ionicons name="ticket" size={32} color="#FFD700" />
-              <Text style={styles.statValue}>{stats.today_bets}</Text>
-              <Text style={styles.statLabel}>Today's Bets</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Ionicons name="cash" size={32} color="#10B981" />
-              <Text style={styles.statValue}>₹{stats.today_bet_amount}</Text>
-              <Text style={styles.statLabel}>Today's Amount</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Ionicons name="hourglass" size={32} color="#F59E0B" />
-              <Text style={styles.statValue}>{stats.pending_deposits}</Text>
-              <Text style={styles.statLabel}>Pending Deposits</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Ionicons name="wallet" size={32} color="#EF4444" />
-              <Text style={styles.statValue}>{stats.pending_withdrawals}</Text>
-              <Text style={styles.statLabel}>Pending Withdrawals</Text>
-            </View>
+            <BlurView intensity={16} tint="dark" style={styles.statCard}>
+              <Ionicons name="people" size={30} color="#00F5FF" />
+              <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{stats.total_users}</Text>
+              <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Total Users</Text>
+            </BlurView>
+            <BlurView intensity={16} tint="dark" style={styles.statCard}>
+              <Ionicons name="ticket" size={30} color="#FF006E" />
+              <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{stats.today_bets}</Text>
+              <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Today's Bets</Text>
+            </BlurView>
+            <BlurView intensity={16} tint="dark" style={styles.statCard}>
+              <Ionicons name="cash" size={30} color="#9D00FF" />
+              <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{stats.today_bet_amount}</Text>
+              <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Today's Amount</Text>
+            </BlurView>
+            <BlurView intensity={16} tint="dark" style={styles.statCard}>
+              <Ionicons name="hourglass" size={30} color="#00F5FF" />
+              <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{stats.pending_deposits}</Text>
+              <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Pending Deposits</Text>
+            </BlurView>
+            <BlurView intensity={16} tint="dark" style={styles.statCard}>
+              <Ionicons name="wallet" size={30} color="#FF006E" />
+              <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{stats.pending_withdrawals}</Text>
+              <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Pending Withdrawals</Text>
+            </BlurView>
           </View>
         )}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
+          <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>/// QUICK ACTIONS</Text>
           
           <TouchableOpacity
             style={styles.actionCard}
             onPress={() => router.push('/77786/results')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="trophy" size={24} color="#FFD700" />
+              <Ionicons name="trophy" size={22} color="#00F5FF" />
             </View>
             <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>Enter Results</Text>
+              <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Enter Results</Text>
               <Text style={styles.actionDesc}>Declare lottery results</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
+            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -110,13 +119,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/transactions')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="cash" size={24} color="#10B981" />
+              <Ionicons name="cash" size={22} color="#FF006E" />
             </View>
             <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>Manage Transactions</Text>
+              <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Manage Transactions</Text>
               <Text style={styles.actionDesc}>Approve deposits & withdrawals</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
+            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -124,13 +133,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/games')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="game-controller" size={24} color="#8B5CF6" />
+              <Ionicons name="game-controller" size={22} color="#9D00FF" />
             </View>
             <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>Manage Games</Text>
+              <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Manage Games</Text>
               <Text style={styles.actionDesc}>Add/Edit lottery games</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
+            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -138,13 +147,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/control')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="settings" size={24} color="#FF6B6B" />
+              <Ionicons name="settings" size={22} color="#FF006E" />
             </View>
             <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>App Control</Text>
+              <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>App Control</Text>
               <Text style={styles.actionDesc}>System settings & maintenance</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
+            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
           </TouchableOpacity>
         </View>
       </ScrollView>
