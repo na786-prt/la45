@@ -207,18 +207,21 @@ export default function AdminControlScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#0A0E27',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
   },
+  backButton: { padding: 8 },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontSize: 18,
+    color: '#FF006E',
+    letterSpacing: 1.5,
   },
   placeholder: {
     width: 40,
@@ -230,15 +233,16 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontSize: 14,
+    color: '#FF006E',
+    letterSpacing: 1.5,
     marginBottom: 12,
   },
   card: {
-    backgroundColor: '#1a1a1a',
     borderRadius: 12,
     padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 245, 255, 0.25)',
   },
   modeButton: {
     flexDirection: 'row',
@@ -247,11 +251,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: 8,
     borderWidth: 2,
-    borderColor: '#333',
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   modeButtonActive: {
-    borderColor: '#8B5CF6',
-    backgroundColor: '#8B5CF620',
+    borderColor: '#00F5FF',
+    backgroundColor: 'rgba(0, 245, 255, 0.08)',
   },
   modeInfo: {
     flex: 1,
@@ -263,7 +267,7 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   modeTextActive: {
-    color: '#8B5CF6',
+    color: '#00F5FF',
   },
   modeDesc: {
     fontSize: 12,
@@ -272,7 +276,7 @@ const styles = StyleSheet.create({
   },
   messageInput: {
     fontSize: 14,
-    color: '#fff',
+    color: '#00F5FF',
     minHeight: 80,
     textAlignVertical: 'top',
   },
@@ -282,14 +286,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#333',
+    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   controlInfo: {
     flex: 1,
   },
   controlTitle: {
     fontSize: 16,
-    fontWeight: '600',
     color: '#fff',
   },
   controlDesc: {
@@ -298,29 +301,31 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   saveButton: {
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginHorizontal: 16,
+  },
+  saveGradient: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#8B5CF6',
-    marginHorizontal: 16,
-    paddingVertical: 16,
-    borderRadius: 8,
     gap: 8,
+    paddingVertical: 14,
   },
   saveButtonDisabled: {
     opacity: 0.5,
   },
   saveButtonText: {
     color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 12,
+    letterSpacing: 1,
   },
   warningCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#F59E0B20',
+    backgroundColor: 'rgba(255, 0, 110, 0.15)',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: 'rgba(255, 0, 110, 0.6)',
     margin: 16,
     padding: 16,
     borderRadius: 8,
@@ -329,7 +334,7 @@ const styles = StyleSheet.create({
   warningText: {
     flex: 1,
     fontSize: 12,
-    color: '#F59E0B',
+    color: '#FF006E',
     lineHeight: 18,
   },
 });
