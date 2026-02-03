@@ -294,7 +294,6 @@ export default function WalletScreen() {
           ) : (
             transactions.slice(0, 10).map((txn: any, idx) => {
               const isCredit = ['deposit', 'win_credit'].includes(txn.type);
-              const isDebit = ['withdrawal', 'bet_debit'].includes(txn.type);
               const iconName = txn.type === 'deposit'
                 ? 'arrow-down-circle'
                 : txn.type === 'withdrawal'
