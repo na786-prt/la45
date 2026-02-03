@@ -68,6 +68,13 @@ class WithdrawRequest(BaseModel):
     account_holder_name: Optional[str] = None
     save_details: Optional[bool] = False
 
+class SaveWithdrawalDetailsRequest(BaseModel):
+    withdraw_type: str  # 'upi' or 'bank'
+    upi_id: Optional[str] = None
+    account_number: Optional[str] = None
+    ifsc_code: Optional[str] = None
+    account_holder_name: Optional[str] = None
+
 # Admin Wallet Models
 class UpdateUPISettingsRequest(BaseModel):
     upi_id: str
@@ -298,6 +305,34 @@ async def get_saved_withdrawal_details(user = Depends(get_current_user)):
     if details:
         return serialize_doc(details)
     return None
+
+@api_router.post("/wallet/save-details")
+async def save_withdrawal_details(request: SaveWithdrawalDetailsRequest, user = Depends(get_current_user)):
+    """Save withdrawal details without creating a request"""
+    if request.withdraw_type == 'upi':
+        if not request.upi_id:
+            raise HTTPException(status_code=400, detail="UPI ID required")
+    elif request.withdraw_type == 'bank':
+        if not request.account_number or not request.ifsc_code or not request.account_holder_name:
+            raise HTTPException(status_code=400, detail="Account number, IFSC code, and account holder name required")
+    else:
+        raise HTTPException(status_code=400, detail="Invalid withdrawal type")
+
+    await db.saved_withdrawal_details.update_one(
+        {"user_id": user['_id']},
+        {"$set": {
+            "user_id": user['_id'],
+            "withdraw_type": request.withdraw_type,
+            "upi_id": request.upi_id,
+            "account_number": request.account_number,
+            "ifsc_code": request.ifsc_code,
+            "account_holder_name": request.account_holder_name,
+            "updated_at": datetime.utcnow()
+        }},
+        upsert=True
+    )
+
+    return {"success": True, "message": "Withdrawal details saved"}
 
 @api_router.post("/wallet/withdraw-request")
 async def create_withdrawal_request(request: WithdrawRequest, user = Depends(get_current_user)):
