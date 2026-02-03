@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,15 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import api from '../../utils/api';
+import useCustomFonts from '../../hooks/useFonts';
 
 interface CartItem {
   id: string;
@@ -29,6 +33,7 @@ interface CartItem {
 export default function BetScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
+  const fontsLoaded = useCustomFonts();
   const [balance, setBalance] = useState(0);
   const [gameName, setGameName] = useState('');
   const [cutoffTime, setCutoffTime] = useState('');
@@ -53,6 +58,31 @@ export default function BetScreen() {
   const [qtyDoubleBC, setQtyDoubleBC] = useState(1);
   const [qtyDoubleAC, setQtyDoubleAC] = useState(1);
   const [qtyTripleABC, setQtyTripleABC] = useState(1);
+
+  // Neon breathing animation
+  const glowAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: false,
+        }),
+        Animated.timing(glowAnim, {
+          toValue: 0,
+          duration: 2000,
+          useNativeDriver: false,
+        }),
+      ])
+    ).start();
+  }, []);
+
+  const glowIntensity = glowAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.5, 1],
+  });
 
   useEffect(() => {
     loadData();
@@ -93,7 +123,7 @@ export default function BetScreen() {
     
     const diff = cutoff.getTime() - now.getTime();
     if (diff <= 0) {
-      setTimeRemaining('Betting Closed');
+      setTimeRemaining('BETTING CLOSED');
       return;
     }
     
@@ -199,70 +229,94 @@ export default function BetScreen() {
     position: string
   ) => (
     <View style={styles.betCard}>
-      {/* Header */}
-      <View style={styles.betCardHeader}>
-        <View style={styles.labelContainer}>
-          <Text style={styles.positionLabel}>{label}</Text>
-          <Text style={styles.betPayout}>
-            {betType === 'single' ? '₹11 → ₹100' : betType === 'double' ? '₹12 → ₹1K' : '₹22 → ₹10K'}
-          </Text>
-        </View>
-      </View>
+      <BlurView intensity={15} tint="dark" style={styles.betBlur}>
+        <LinearGradient
+          colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.betGradient}
+        >
+          {/* Header */}
+          <View style={styles.betHeader}>
+            <View style={styles.betLabelContainer}>
+              <Text style={[styles.betLabel, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                [{label}]
+              </Text>
+              <Text style={[styles.betPayout, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                {betType === 'single' ? '₹11→₹100' : betType === 'double' ? '₹12→₹1K' : '₹22→₹10K'}
+              </Text>
+            </View>
+          </View>
 
-      {/* Number Input */}
-      <TextInput
-        style={styles.numberInput}
-        value={value}
-        onChangeText={(text) => {
-          const cleaned = text.replace(/[^0-9]/g, '');
-          if (cleaned.length <= maxDigits) {
-            setValue(cleaned);
-          }
-        }}
-        keyboardType="number-pad"
-        maxLength={maxDigits}
-        placeholder={'-'.repeat(maxDigits)}
-        placeholderTextColor="#555"
-      />
+          {/* Neon Breathing Input */}
+          <Animated.View style={[styles.numberInputContainer, { opacity: glowIntensity }]}>
+            <TextInput
+              style={[styles.numberInput, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}
+              value={value}
+              onChangeText={(text) => {
+                const cleaned = text.replace(/[^0-9]/g, '');
+                if (cleaned.length <= maxDigits) {
+                  setValue(cleaned);
+                }
+              }}
+              keyboardType="number-pad"
+              maxLength={maxDigits}
+              placeholder={'_'.repeat(maxDigits)}
+              placeholderTextColor="rgba(0, 245, 255, 0.3)"
+            />
+          </Animated.View>
 
-      {/* Footer with Quantity and Add Button */}
-      <View style={styles.betCardFooter}>
-        <View style={styles.qtyContainer}>
-          <Text style={styles.qtyLabel}>Qty:</Text>
-          <View style={styles.qtyControls}>
+          {/* Quantity and Add */}
+          <View style={styles.betFooter}>
+            <View style={styles.qtyContainer}>
+              <Text style={[styles.qtyLabel, fontsLoaded && { fontFamily: 'Orbitron' }]}>QTY</Text>
+              <View style={styles.qtyControls}>
+                <TouchableOpacity
+                  style={styles.qtyButton}
+                  onPress={() => {
+                    if (quantity > 1) setQuantity(quantity - 1);
+                  }}
+                >
+                  <Ionicons name="remove" size={16} color="#00F5FF" />
+                </TouchableOpacity>
+                
+                <Text style={[styles.qtyValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                  {quantity}
+                </Text>
+                
+                <TouchableOpacity
+                  style={styles.qtyButton}
+                  onPress={() => {
+                    if (quantity < 100) setQuantity(quantity + 1);
+                  }}
+                >
+                  <Ionicons name="add" size={16} color="#00F5FF" />
+                </TouchableOpacity>
+              </View>
+            </View>
+
             <TouchableOpacity
-              style={styles.qtyButton}
+              style={styles.addButton}
               onPress={() => {
-                if (quantity > 1) setQuantity(quantity - 1);
+                addToCart(position, betType, value, quantity);
+                setValue('');
+                setQuantity(1);
               }}
             >
-              <Ionicons name="remove" size={16} color="#DAA520" />
-            </TouchableOpacity>
-            
-            <Text style={styles.qtyValue}>{quantity}</Text>
-            
-            <TouchableOpacity
-              style={styles.qtyButton}
-              onPress={() => {
-                if (quantity < 100) setQuantity(quantity + 1);
-              }}
-            >
-              <Ionicons name="add" size={16} color="#DAA520" />
+              <LinearGradient
+                colors={['#9D00FF', '#FF006E']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.addButtonGradient}
+              >
+                <Text style={[styles.addButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                  ADD
+                </Text>
+              </LinearGradient>
             </TouchableOpacity>
           </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={() => {
-            addToCart(position, betType, value, quantity);
-            setValue('');
-            setQuantity(1);
-          }}
-        >
-          <Text style={styles.addButtonText}>ADD TO CART</Text>
-        </TouchableOpacity>
-      </View>
+        </LinearGradient>
+      </BlurView>
     </View>
   );
 
@@ -273,32 +327,59 @@ export default function BetScreen() {
         style={{ flex: 1 }}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
-        {/* Header */}
-        <View style={styles.header}>
+        {/* Cyberpunk Header */}
+        <LinearGradient
+          colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.header}
+        >
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#DAA520" />
+            <Ionicons name="arrow-back" size={24} color="#00F5FF" />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
-            <Text style={styles.title}>{gameName}</Text>
+            <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+              {gameName.toUpperCase()}
+            </Text>
             <View style={styles.timerContainer}>
-              <Ionicons name="time-outline" size={14} color="#DAA520" />
-              <Text style={styles.timer}>{timeRemaining || 'Loading...'}</Text>
+              <View style={styles.timerDot} />
+              <Text style={[styles.timer, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                {timeRemaining || 'LOADING...'}
+              </Text>
             </View>
           </View>
           <View style={styles.placeholder} />
-        </View>
+        </LinearGradient>
 
         <ScrollView style={styles.scrollView}>
           {/* Balance Card */}
-          <View style={styles.balanceCard}>
-            <Text style={styles.balanceLabel}>Balance</Text>
-            <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
+          <View style={styles.balanceCardContainer}>
+            <BlurView intensity={20} tint="dark" style={styles.balanceCard}>
+              <LinearGradient
+                colors={['rgba(0, 245, 255, 0.2)', 'rgba(157, 0, 255, 0.2)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.balanceGradient}
+              >
+                <Text style={[styles.balanceLabel, fontsLoaded && { fontFamily: 'Orbitron' }]}>BALANCE</Text>
+                <Animated.Text style={[
+                  styles.balanceAmount, 
+                  fontsLoaded && { fontFamily: 'Orbitron-Bold' },
+                  { opacity: glowIntensity }
+                ]}>
+                  ₹{balance.toFixed(2)}
+                </Animated.Text>
+              </LinearGradient>
+            </BlurView>
           </View>
 
           {/* SINGLE DIGIT */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>SINGLE DIGIT</Text>
+              <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                /// SINGLE DIGIT
+              </Text>
+              <View style={styles.scanLine} />
             </View>
             {renderBetRow('A', singleA, setSingleA, qtySingleA, setQtySingleA, 1, 'single', 'singleA')}
             {renderBetRow('B', singleB, setSingleB, qtySingleB, setQtySingleB, 1, 'single', 'singleB')}
@@ -308,7 +389,10 @@ export default function BetScreen() {
           {/* DOUBLE DIGIT */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>DOUBLE DIGIT</Text>
+              <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                /// DOUBLE DIGIT
+              </Text>
+              <View style={styles.scanLine} />
             </View>
             {renderBetRow('AB', doubleAB, setDoubleAB, qtyDoubleAB, setQtyDoubleAB, 2, 'double', 'doubleAB')}
             {renderBetRow('BC', doubleBC, setDoubleBC, qtyDoubleBC, setQtyDoubleBC, 2, 'double', 'doubleBC')}
@@ -318,45 +402,70 @@ export default function BetScreen() {
           {/* TRIPLE DIGIT */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>TRIPLE DIGIT</Text>
+              <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                /// TRIPLE DIGIT
+              </Text>
+              <View style={styles.scanLine} />
             </View>
-            <Text style={styles.sectionNote}>+ BC match: ₹500 bonus</Text>
+            <Text style={[styles.sectionNote, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+              + BC MATCH: ₹500 BONUS
+            </Text>
             {renderBetRow('ABC', tripleABC, setTripleABC, qtyTripleABC, setQtyTripleABC, 3, 'triple', 'tripleABC')}
           </View>
 
           <View style={{ height: cart.length > 0 ? 180 : 60 }} />
         </ScrollView>
 
-        {/* Cart Footer */}
+        {/* Cyberpunk Cart Footer */}
         {cart.length > 0 && (
           <View style={styles.cartFooter}>
-            <ScrollView horizontal style={styles.cartItems} showsHorizontalScrollIndicator={false}>
-              {cart.map((item) => (
-                <View key={item.id} style={styles.cartItem}>
-                  <Text style={styles.cartItemText}>
-                    {item.position.toUpperCase()}: {item.numbers} x{item.quantity}
-                  </Text>
-                  <TouchableOpacity onPress={() => removeFromCart(item.id)}>
-                    <Ionicons name="close-circle" size={18} color="#991B1B" />
+            <BlurView intensity={30} tint="dark" style={styles.cartBlur}>
+              <LinearGradient
+                colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.cartGradient}
+              >
+                <ScrollView horizontal style={styles.cartItems} showsHorizontalScrollIndicator={false}>
+                  {cart.map((item) => (
+                    <View key={item.id} style={styles.cartItem}>
+                      <Text style={[styles.cartItemText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                        {item.position.toUpperCase()}: {item.numbers} x{item.quantity}
+                      </Text>
+                      <TouchableOpacity onPress={() => removeFromCart(item.id)}>
+                        <Ionicons name="close-circle" size={18} color="#FF006E" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </ScrollView>
+                <View style={styles.cartSummary}>
+                  <View>
+                    <Text style={[styles.cartTotal, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      {cart.length} BETS
+                    </Text>
+                    <Text style={[styles.cartTotalAmount, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                      ₹{totalCartAmount}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.placeAllButton}
+                    onPress={placeAllBets}
+                    disabled={loading}
+                  >
+                    <LinearGradient
+                      colors={['#FF006E', '#9D00FF']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.placeAllGradient}
+                    >
+                      <Text style={[styles.placeAllButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                        {loading ? 'PLACING...' : 'EXECUTE'}
+                      </Text>
+                    </LinearGradient>
                   </TouchableOpacity>
                 </View>
-              ))}
-            </ScrollView>
-            <View style={styles.cartSummary}>
-              <View>
-                <Text style={styles.cartTotal}>{cart.length} bet(s)</Text>
-                <Text style={styles.cartTotalAmount}>₹{totalCartAmount}</Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.placeAllButton, loading && styles.placeAllButtonDisabled]}
-                onPress={placeAllBets}
-                disabled={loading}
-              >
-                <Text style={styles.placeAllButtonText}>
-                  {loading ? 'PLACING...' : 'PLACE ALL BETS'}
-                </Text>
-              </TouchableOpacity>
-            </View>
+              </LinearGradient>
+            </BlurView>
           </View>
         )}
       </KeyboardAvoidingView>
@@ -367,7 +476,7 @@ export default function BetScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0B0B0F',
+    backgroundColor: '#0A0E27',
   },
   header: {
     flexDirection: 'row',
@@ -375,7 +484,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#DAA520',
+    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
   },
   backButton: {
     padding: 8,
@@ -387,19 +496,32 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#DAA520',
-    letterSpacing: 1,
+    color: '#FF006E',
+    letterSpacing: 2,
+    textShadowColor: '#FF006E',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
   timerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
     marginTop: 4,
   },
+  timerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#00F5FF',
+    shadowColor: '#00F5FF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 5,
+  },
   timer: {
-    fontSize: 13,
-    color: '#DAA520',
-    letterSpacing: 0.5,
+    fontSize: 12,
+    color: '#00F5FF',
+    letterSpacing: 1,
   },
   placeholder: {
     width: 40,
@@ -407,26 +529,35 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
-  balanceCard: {
-    backgroundColor: '#0B0B0F',
+  balanceCardContainer: {
     margin: 16,
-    padding: 16,
-    borderRadius: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  balanceCard: {
+    borderRadius: 12,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#DAA520',
+    borderColor: 'rgba(0, 245, 255, 0.3)',
+  },
+  balanceGradient: {
+    padding: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   balanceLabel: {
-    fontSize: 12,
-    color: '#999',
+    fontSize: 11,
+    color: '#666',
+    letterSpacing: 1,
   },
   balanceAmount: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#DAA520',
-    letterSpacing: 1,
+    color: '#00F5FF',
+    textShadowColor: '#00F5FF',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
   section: {
     marginBottom: 24,
@@ -436,57 +567,76 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: 'bold',
-    color: '#DAA520',
-    letterSpacing: 1.5,
+    color: '#FF006E',
+    letterSpacing: 2,
+    marginBottom: 8,
+  },
+  scanLine: {
+    height: 1,
+    backgroundColor: '#FF006E',
+    opacity: 0.3,
   },
   sectionNote: {
-    fontSize: 11,
-    color: '#991B1B',
+    fontSize: 10,
+    color: '#9D00FF',
     marginBottom: 12,
+    letterSpacing: 1,
   },
   betCard: {
-    backgroundColor: '#0B0B0F',
-    borderRadius: 4,
-    padding: 16,
     marginBottom: 12,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  betBlur: {
+    borderRadius: 12,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#DAA520',
+    borderColor: 'rgba(157, 0, 255, 0.5)',
   },
-  betCardHeader: {
+  betGradient: {
+    padding: 16,
+  },
+  betHeader: {
     marginBottom: 12,
   },
-  labelContainer: {
+  betLabelContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  positionLabel: {
-    fontSize: 20,
+  betLabel: {
+    fontSize: 16,
     fontWeight: 'bold',
-    color: '#DAA520',
+    color: '#00F5FF',
     letterSpacing: 2,
   },
   betPayout: {
-    fontSize: 12,
-    color: '#999',
+    fontSize: 11,
+    color: '#9D00FF',
   },
-  numberInput: {
-    backgroundColor: '#000',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#DAA520',
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#DAA520',
-    textAlign: 'center',
-    letterSpacing: 8,
+  numberInputContainer: {
     marginBottom: 12,
   },
-  betCardFooter: {
+  numberInput: {
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#00F5FF',
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#00F5FF',
+    textAlign: 'center',
+    letterSpacing: 10,
+    shadowColor: '#00F5FF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 15,
+  },
+  betFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -497,16 +647,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   qtyLabel: {
-    fontSize: 12,
-    color: '#999',
+    fontSize: 11,
+    color: '#666',
+    letterSpacing: 1,
   },
   qtyControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#000',
-    borderRadius: 4,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#DAA520',
+    borderColor: 'rgba(0, 245, 255, 0.3)',
     paddingHorizontal: 4,
     paddingVertical: 4,
   },
@@ -519,22 +670,22 @@ const styles = StyleSheet.create({
   qtyValue: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#DAA520',
+    color: '#00F5FF',
     minWidth: 32,
     textAlign: 'center',
   },
   addButton: {
-    backgroundColor: 'transparent',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  addButtonGradient: {
     paddingVertical: 10,
     paddingHorizontal: 20,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#DAA520',
   },
   addButtonText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 'bold',
-    color: '#DAA520',
+    color: '#fff',
     letterSpacing: 1,
   },
   cartFooter: {
@@ -542,9 +693,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#0B0B0F',
+  },
+  cartBlur: {
     borderTopWidth: 1,
-    borderTopColor: '#DAA520',
+    borderTopColor: 'rgba(157, 0, 255, 0.5)',
+  },
+  cartGradient: {
     paddingTop: 8,
   },
   cartItems: {
@@ -554,18 +708,19 @@ const styles = StyleSheet.create({
   cartItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#000',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 4,
+    borderRadius: 8,
     marginRight: 8,
     gap: 8,
     borderWidth: 1,
-    borderColor: '#DAA520',
+    borderColor: 'rgba(157, 0, 255, 0.5)',
   },
   cartItemText: {
-    fontSize: 11,
-    color: '#DAA520',
+    fontSize: 10,
+    color: '#00F5FF',
+    letterSpacing: 1,
   },
   cartSummary: {
     flexDirection: 'row',
@@ -574,28 +729,31 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   cartTotal: {
-    fontSize: 11,
-    color: '#999',
+    fontSize: 10,
+    color: '#666',
+    letterSpacing: 1,
   },
   cartTotalAmount: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#DAA520',
+    color: '#00F5FF',
     letterSpacing: 1,
+    textShadowColor: '#00F5FF',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
   placeAllButton: {
-    backgroundColor: '#DAA520',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  placeAllGradient: {
     paddingVertical: 12,
     paddingHorizontal: 24,
-    borderRadius: 4,
-  },
-  placeAllButtonDisabled: {
-    opacity: 0.5,
   },
   placeAllButtonText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: 'bold',
-    color: '#0B0B0F',
-    letterSpacing: 1,
+    color: '#fff',
+    letterSpacing: 2,
   },
 });
