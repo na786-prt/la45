@@ -421,17 +421,29 @@ export default function AdminReportsScreen() {
                     </Text>
                   </View>
                 </View>
-                <View style={styles.positionRow}>
-                  <View style={styles.positionBadge}>
-                    <Text style={styles.positionText}>A: {reports.bet_type_stats?.single?.types?.A || 0}</Text>
-                  </View>
-                  <View style={styles.positionBadge}>
-                    <Text style={styles.positionText}>B: {reports.bet_type_stats?.single?.types?.B || 0}</Text>
-                  </View>
-                  <View style={styles.positionBadge}>
-                    <Text style={styles.positionText}>C: {reports.bet_type_stats?.single?.types?.C || 0}</Text>
-                  </View>
-                </View>
+                {/* Popular Numbers Breakdown */}
+                {['A', 'B', 'C'].map((position) => {
+                  const numbers = reports.bet_type_stats?.single?.numbers?.[position] || [];
+                  if (numbers.length === 0) return null;
+                  
+                  return (
+                    <View key={position} style={styles.numbersBreakdown}>
+                      <Text style={[styles.numbersTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        Position {position} ({reports.bet_type_stats?.single?.types?.[position] || 0} bets)
+                      </Text>
+                      <View style={styles.numbersList}>
+                        {numbers.slice(0, 10).map(([num, count], idx) => (
+                          <View key={idx} style={styles.numberItem}>
+                            <View style={styles.numberBadge}>
+                              <Text style={styles.numberText}>{num}</Text>
+                            </View>
+                            <Text style={styles.numberCount}>{count}×</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  );
+                })}
               </BlurView>
 
               {/* Double Digit */}
