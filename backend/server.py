@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 import uuid
-from datetime import datetime
-
+from datetime import datetime, timedelta
+import hashlib
+import secrets
+from bson import ObjectId
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,40 +21,678 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
+# Create the main app
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Helper functions
+def hash_password(password: str) -> str:
+    return hashlib.sha256(password.encode()).hexdigest()
 
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+def serialize_doc(doc):
+    if doc and '_id' in doc:
+        doc['_id'] = str(doc['_id'])
+    return doc
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+# Auth Models
+class SendOTPRequest(BaseModel):
+    mobile: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class VerifyOTPRequest(BaseModel):
+    mobile: str
+    otp: str
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class CreateMPINRequest(BaseModel):
+    mobile: str
+    mpin: str
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class LoginMPINRequest(BaseModel):
+    mobile: str
+    mpin: str
 
-# Include the router in the main app
+class AdminLoginRequest(BaseModel):
+    username: str
+    password: str
+
+# Wallet Models
+class AddMoneyRequest(BaseModel):
+    amount: float
+    upi_ref: str
+    upi_screenshot_base64: str
+
+class WithdrawRequest(BaseModel):
+    amount: float
+
+# Betting Models
+class PlaceBetRequest(BaseModel):
+    lottery_id: str
+    bet_type: str  # 'single', 'double', 'triple'
+    numbers: str  # '5', '34', '834'
+
+# Admin Models
+class EnterResultRequest(BaseModel):
+    lottery_id: str
+    official_number: str
+
+class ApproveWithdrawalRequest(BaseModel):
+    transaction_id: str
+    action: str  # 'approve' or 'reject'
+    admin_note: Optional[str] = ''
+
+class UpdateAppControlRequest(BaseModel):
+    mode: str
+    message: str
+    bettingEnabled: bool
+    walletEnabled: bool
+    withdrawEnabled: bool
+    resultEntryEnabled: bool
+
+class CreateGameRequest(BaseModel):
+    name: str
+    result_time: str  # "13:00"
+    cutoff_minutes_before: int
+
+class UpdateGameRequest(BaseModel):
+    name: Optional[str]
+    result_time: Optional[str]
+    cutoff_minutes_before: Optional[int]
+    is_active: Optional[bool]
+
+# Auth dependency
+async def get_current_user(authorization: Optional[str] = Header(None)):
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    user = await db.users.find_one({"session_token": authorization})
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid session")
+    
+    return serialize_doc(user)
+
+async def get_admin_user(authorization: Optional[str] = Header(None)):
+    user = await get_current_user(authorization)
+    if not user.get('is_admin'):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
+# Initialize app control
+async def init_app_control():
+    control = await db.app_control.find_one({"_id": "status"})
+    if not control:
+        await db.app_control.insert_one({
+            "_id": "status",
+            "mode": "normal",
+            "message": "",
+            "bettingEnabled": True,
+            "walletEnabled": True,
+            "withdrawEnabled": True,
+            "resultEntryEnabled": True,
+            "updatedAt": datetime.utcnow()
+        })
+
+# Initialize default admin
+async def init_admin():
+    admin = await db.users.find_one({"mobile": "00786"})
+    if not admin:
+        await db.users.insert_one({
+            "mobile": "00786",
+            "mpin": hash_password("Thala@567890"),
+            "wallet_balance": 0.0,
+            "is_admin": True,
+            "created_at": datetime.utcnow()
+        })
+
+# Initialize default games
+async def init_games():
+    games_count = await db.games.count_documents({})
+    if games_count == 0:
+        default_games = [
+            {"name": "Dear-1", "result_time": "13:00", "cutoff_minutes_before": 3, "is_active": True},
+            {"name": "Kerala-3", "result_time": "15:00", "cutoff_minutes_before": 3, "is_active": True},
+            {"name": "Dear-6", "result_time": "18:00", "cutoff_minutes_before": 3, "is_active": True},
+            {"name": "Dear-8", "result_time": "20:00", "cutoff_minutes_before": 3, "is_active": True}
+        ]
+        await db.games.insert_many(default_games)
+
+# Auth Endpoints
+@api_router.post("/auth/send-otp")
+async def send_otp(request: SendOTPRequest):
+    # Mock OTP - always return success
+    return {"success": True, "message": "OTP sent successfully", "mock_otp": "123456"}
+
+@api_router.post("/auth/verify-otp")
+async def verify_otp(request: VerifyOTPRequest):
+    # Mock verification - accept 123456 or any 6 digit
+    if len(request.otp) == 6:
+        user = await db.users.find_one({"mobile": request.mobile})
+        if user:
+            return {"success": True, "has_mpin": True, "is_admin": user.get('is_admin', False)}
+        return {"success": True, "has_mpin": False, "is_admin": False}
+    return {"success": False, "message": "Invalid OTP"}
+
+@api_router.post("/auth/create-mpin")
+async def create_mpin(request: CreateMPINRequest):
+    existing_user = await db.users.find_one({"mobile": request.mobile})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="User already exists")
+    
+    session_token = secrets.token_urlsafe(32)
+    user_doc = {
+        "mobile": request.mobile,
+        "mpin": hash_password(request.mpin),
+        "wallet_balance": 0.0,
+        "is_admin": False,
+        "session_token": session_token,
+        "created_at": datetime.utcnow(),
+        "last_login": datetime.utcnow()
+    }
+    await db.users.insert_one(user_doc)
+    
+    return {"success": True, "session_token": session_token}
+
+@api_router.post("/auth/login-mpin")
+async def login_mpin(request: LoginMPINRequest):
+    user = await db.users.find_one({"mobile": request.mobile})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user['mpin'] != hash_password(request.mpin):
+        raise HTTPException(status_code=401, detail="Invalid MPIN")
+    
+    session_token = secrets.token_urlsafe(32)
+    await db.users.update_one(
+        {"_id": user['_id']},
+        {"$set": {"session_token": session_token, "last_login": datetime.utcnow()}}
+    )
+    
+    return {"success": True, "session_token": session_token, "is_admin": user.get('is_admin', False)}
+
+@api_router.post("/auth/admin-login")
+async def admin_login(request: AdminLoginRequest):
+    if request.username != "00786":
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    user = await db.users.find_one({"mobile": "00786"})
+    if not user or user['mpin'] != hash_password(request.password):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    session_token = secrets.token_urlsafe(32)
+    await db.users.update_one(
+        {"_id": user['_id']},
+        {"$set": {"session_token": session_token, "last_login": datetime.utcnow()}}
+    )
+    
+    return {"success": True, "session_token": session_token}
+
+@api_router.get("/auth/me")
+async def get_me(user = Depends(get_current_user)):
+    return {"mobile": user['mobile'], "is_admin": user.get('is_admin', False)}
+
+# Wallet Endpoints
+@api_router.get("/wallet/balance")
+async def get_balance(user = Depends(get_current_user)):
+    return {"balance": user['wallet_balance']}
+
+@api_router.post("/wallet/add-money")
+async def add_money(request: AddMoneyRequest, user = Depends(get_current_user)):
+    control = await db.app_control.find_one({"_id": "status"})
+    if not control.get('walletEnabled'):
+        raise HTTPException(status_code=403, detail="Wallet operations are disabled")
+    
+    if request.amount < 10:
+        raise HTTPException(status_code=400, detail="Minimum amount is ₹10")
+    
+    transaction = {
+        "user_id": user['_id'],
+        "type": "add_money",
+        "amount": request.amount,
+        "status": "pending",
+        "upi_ref": request.upi_ref,
+        "upi_screenshot_base64": request.upi_screenshot_base64,
+        "created_at": datetime.utcnow()
+    }
+    result = await db.transactions.insert_one(transaction)
+    
+    return {"success": True, "transaction_id": str(result.inserted_id), "message": "Request submitted. Awaiting admin approval."}
+
+@api_router.post("/wallet/withdraw")
+async def withdraw_money(request: WithdrawRequest, user = Depends(get_current_user)):
+    control = await db.app_control.find_one({"_id": "status"})
+    if not control.get('withdrawEnabled'):
+        raise HTTPException(status_code=403, detail="Withdrawals are disabled")
+    
+    if request.amount > user['wallet_balance']:
+        raise HTTPException(status_code=400, detail="Insufficient balance")
+    
+    if request.amount < 100:
+        raise HTTPException(status_code=400, detail="Minimum withdrawal is ₹100")
+    
+    transaction = {
+        "user_id": user['_id'],
+        "type": "withdraw",
+        "amount": request.amount,
+        "status": "pending",
+        "created_at": datetime.utcnow()
+    }
+    result = await db.transactions.insert_one(transaction)
+    
+    return {"success": True, "transaction_id": str(result.inserted_id), "message": "Withdrawal request submitted."}
+
+@api_router.get("/wallet/transactions")
+async def get_transactions(user = Depends(get_current_user)):
+    transactions = await db.transactions.find({"user_id": user['_id']}).sort("created_at", -1).limit(50).to_list(50)
+    return [serialize_doc(t) for t in transactions]
+
+# Games Endpoints
+@api_router.get("/games/active")
+async def get_active_games(user = Depends(get_current_user)):
+    games = await db.games.find({"is_active": True}).to_list(100)
+    now = datetime.utcnow() + timedelta(hours=5, minutes=30)  # IST
+    
+    result = []
+    for game in games:
+        game = serialize_doc(game)
+        # Calculate if betting is open
+        result_hour, result_min = map(int, game['result_time'].split(':'))
+        result_time_today = now.replace(hour=result_hour, minute=result_min, second=0, microsecond=0)
+        cutoff_time = result_time_today - timedelta(minutes=game['cutoff_minutes_before'])
+        
+        game['is_betting_open'] = now < cutoff_time
+        game['cutoff_time'] = cutoff_time.strftime('%H:%M')
+        result.append(game)
+    
+    return result
+
+# Betting Endpoints
+@api_router.post("/bets/place")
+async def place_bet(request: PlaceBetRequest, user = Depends(get_current_user)):
+    control = await db.app_control.find_one({"_id": "status"})
+    if not control.get('bettingEnabled'):
+        raise HTTPException(status_code=403, detail="Betting is disabled")
+    
+    # Get game
+    game = await db.games.find_one({"_id": ObjectId(request.lottery_id)})
+    if not game:
+        raise HTTPException(status_code=404, detail="Game not found")
+    
+    # Check if betting is open
+    now = datetime.utcnow() + timedelta(hours=5, minutes=30)
+    result_hour, result_min = map(int, game['result_time'].split(':'))
+    result_time_today = now.replace(hour=result_hour, minute=result_min, second=0, microsecond=0)
+    cutoff_time = result_time_today - timedelta(minutes=game['cutoff_minutes_before'])
+    
+    if now >= cutoff_time:
+        raise HTTPException(status_code=400, detail="Betting closed for this draw")
+    
+    # Validate bet
+    bet_amounts = {'single': 11, 'double': 12, 'triple': 22}
+    potential_wins = {'single': 100, 'double': 1000, 'triple': 10000}
+    
+    if request.bet_type not in bet_amounts:
+        raise HTTPException(status_code=400, detail="Invalid bet type")
+    
+    # Validate numbers
+    if request.bet_type == 'single' and len(request.numbers) != 1:
+        raise HTTPException(status_code=400, detail="Single digit bet requires 1 digit")
+    if request.bet_type == 'double' and len(request.numbers) != 2:
+        raise HTTPException(status_code=400, detail="Double digit bet requires 2 digits")
+    if request.bet_type == 'triple' and len(request.numbers) != 3:
+        raise HTTPException(status_code=400, detail="Triple digit bet requires 3 digits")
+    
+    if not request.numbers.isdigit():
+        raise HTTPException(status_code=400, detail="Numbers must be digits")
+    
+    bet_amount = bet_amounts[request.bet_type]
+    
+    # Check balance
+    if user['wallet_balance'] < bet_amount:
+        raise HTTPException(status_code=400, detail="Insufficient balance")
+    
+    # Deduct amount
+    await db.users.update_one(
+        {"_id": ObjectId(user['_id'])},
+        {"$inc": {"wallet_balance": -bet_amount}}
+    )
+    
+    # Create transaction
+    await db.transactions.insert_one({
+        "user_id": user['_id'],
+        "type": "bet_debit",
+        "amount": bet_amount,
+        "status": "completed",
+        "created_at": datetime.utcnow()
+    })
+    
+    # Create bet
+    bet_doc = {
+        "user_id": user['_id'],
+        "lottery_id": request.lottery_id,
+        "lottery_name": game['name'],
+        "bet_type": request.bet_type,
+        "numbers": request.numbers,
+        "bet_amount": bet_amount,
+        "potential_win": potential_wins[request.bet_type],
+        "status": "pending",
+        "result_date": result_time_today.date().isoformat(),
+        "created_at": datetime.utcnow()
+    }
+    result = await db.bets.insert_one(bet_doc)
+    
+    return {"success": True, "bet_id": str(result.inserted_id), "new_balance": user['wallet_balance'] - bet_amount}
+
+@api_router.get("/bets/my-bets")
+async def get_my_bets(user = Depends(get_current_user)):
+    bets = await db.bets.find({"user_id": user['_id']}).sort("created_at", -1).limit(50).to_list(50)
+    return [serialize_doc(b) for b in bets]
+
+@api_router.get("/bets/history")
+async def get_bet_history(user = Depends(get_current_user)):
+    bets = await db.bets.find({"user_id": user['_id'], "status": {"$ne": "pending"}}).sort("created_at", -1).limit(100).to_list(100)
+    return [serialize_doc(b) for b in bets]
+
+# Results Endpoints
+@api_router.get("/results/today")
+async def get_today_results():
+    today = (datetime.utcnow() + timedelta(hours=5, minutes=30)).date().isoformat()
+    results = await db.lottery_results.find({"result_date": today}).to_list(100)
+    return [serialize_doc(r) for r in results]
+
+@api_router.get("/results/history")
+async def get_results_history():
+    results = await db.lottery_results.find().sort("entered_at", -1).limit(50).to_list(50)
+    return [serialize_doc(r) for r in results]
+
+# Admin Endpoints
+@api_router.post("/admin/enter-result")
+async def enter_result(request: EnterResultRequest, admin = Depends(get_admin_user)):
+    control = await db.app_control.find_one({"_id": "status"})
+    if not control.get('resultEntryEnabled'):
+        raise HTTPException(status_code=403, detail="Result entry is disabled")
+    
+    # Get game
+    game = await db.games.find_one({"_id": ObjectId(request.lottery_id)})
+    if not game:
+        raise HTTPException(status_code=404, detail="Game not found")
+    
+    # Validate official number
+    if not request.official_number.isdigit():
+        raise HTTPException(status_code=400, detail="Official number must be digits")
+    
+    last_3_digits = request.official_number[-3:]
+    if len(last_3_digits) < 3:
+        last_3_digits = last_3_digits.zfill(3)
+    
+    today = (datetime.utcnow() + timedelta(hours=5, minutes=30)).date().isoformat()
+    
+    # Check if result already exists
+    existing = await db.lottery_results.find_one({
+        "lottery_id": request.lottery_id,
+        "result_date": today
+    })
+    
+    if existing and existing.get('is_locked'):
+        raise HTTPException(status_code=400, detail="Result already locked")
+    
+    result_doc = {
+        "lottery_id": request.lottery_id,
+        "lottery_name": game['name'],
+        "result_date": today,
+        "official_number": request.official_number,
+        "last_3_digits": last_3_digits,
+        "is_locked": True,
+        "entered_by_admin": admin['_id'],
+        "entered_at": datetime.utcnow()
+    }
+    
+    if existing:
+        await db.lottery_results.update_one({"_id": existing['_id']}, {"$set": result_doc})
+    else:
+        await db.lottery_results.insert_one(result_doc)
+    
+    # Settle bets
+    await settle_bets(request.lottery_id, today, last_3_digits)
+    
+    return {"success": True, "last_3_digits": last_3_digits}
+
+async def settle_bets(lottery_id: str, result_date: str, winning_digits: str):
+    # Get all pending bets for this lottery and date
+    bets = await db.bets.find({
+        "lottery_id": lottery_id,
+        "result_date": result_date,
+        "status": "pending"
+    }).to_list(1000)
+    
+    for bet in bets:
+        win_amount = 0
+        status = "loss"
+        result_matched = ""
+        
+        if bet['bet_type'] == 'single':
+            # Match last digit
+            if bet['numbers'] == winning_digits[-1]:
+                win_amount = 100
+                status = "win"
+                result_matched = "C"
+        
+        elif bet['bet_type'] == 'double':
+            # Match last 2 digits
+            if bet['numbers'] == winning_digits[-2:]:
+                win_amount = 1000
+                status = "win"
+                result_matched = "BC"
+        
+        elif bet['bet_type'] == 'triple':
+            # Exact match ABC
+            if bet['numbers'] == winning_digits:
+                win_amount = 10000
+                status = "win"
+                result_matched = "ABC"
+            # Match last 2 digits BC
+            elif bet['numbers'][-2:] == winning_digits[-2:]:
+                win_amount = 500
+                status = "partial_win"
+                result_matched = "BC"
+        
+        # Update bet
+        await db.bets.update_one(
+            {"_id": bet['_id']},
+            {"$set": {
+                "status": status,
+                "win_amount": win_amount,
+                "result_matched": result_matched,
+                "winning_digits": winning_digits,
+                "settled_at": datetime.utcnow()
+            }}
+        )
+        
+        # Credit winnings
+        if win_amount > 0:
+            await db.users.update_one(
+                {"_id": ObjectId(bet['user_id'])},
+                {"$inc": {"wallet_balance": win_amount}}
+            )
+            
+            await db.transactions.insert_one({
+                "user_id": bet['user_id'],
+                "type": "win_credit",
+                "amount": win_amount,
+                "status": "completed",
+                "bet_id": str(bet['_id']),
+                "created_at": datetime.utcnow()
+            })
+
+@api_router.get("/admin/pending-withdrawals")
+async def get_pending_withdrawals(admin = Depends(get_admin_user)):
+    transactions = await db.transactions.find({
+        "type": "withdraw",
+        "status": "pending"
+    }).sort("created_at", -1).to_list(100)
+    
+    result = []
+    for txn in transactions:
+        txn = serialize_doc(txn)
+        user = await db.users.find_one({"_id": ObjectId(txn['user_id'])})
+        txn['user_mobile'] = user['mobile'] if user else 'Unknown'
+        result.append(txn)
+    
+    return result
+
+@api_router.get("/admin/pending-deposits")
+async def get_pending_deposits(admin = Depends(get_admin_user)):
+    transactions = await db.transactions.find({
+        "type": "add_money",
+        "status": "pending"
+    }).sort("created_at", -1).to_list(100)
+    
+    result = []
+    for txn in transactions:
+        txn = serialize_doc(txn)
+        user = await db.users.find_one({"_id": ObjectId(txn['user_id'])})
+        txn['user_mobile'] = user['mobile'] if user else 'Unknown'
+        result.append(txn)
+    
+    return result
+
+@api_router.post("/admin/approve-transaction")
+async def approve_transaction(request: ApproveWithdrawalRequest, admin = Depends(get_admin_user)):
+    transaction = await db.transactions.find_one({"_id": ObjectId(request.transaction_id)})
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    
+    if transaction['status'] != 'pending':
+        raise HTTPException(status_code=400, detail="Transaction already processed")
+    
+    if request.action == 'approve':
+        if transaction['type'] == 'add_money':
+            # Credit user wallet
+            await db.users.update_one(
+                {"_id": ObjectId(transaction['user_id'])},
+                {"$inc": {"wallet_balance": transaction['amount']}}
+            )
+        elif transaction['type'] == 'withdraw':
+            # Deduct from wallet
+            await db.users.update_one(
+                {"_id": ObjectId(transaction['user_id'])},
+                {"$inc": {"wallet_balance": -transaction['amount']}}
+            )
+        
+        await db.transactions.update_one(
+            {"_id": transaction['_id']},
+            {"$set": {
+                "status": "approved",
+                "admin_note": request.admin_note,
+                "approved_by": admin['_id'],
+                "approved_at": datetime.utcnow()
+            }}
+        )
+        return {"success": True, "message": "Transaction approved"}
+    
+    elif request.action == 'reject':
+        await db.transactions.update_one(
+            {"_id": transaction['_id']},
+            {"$set": {
+                "status": "rejected",
+                "admin_note": request.admin_note,
+                "rejected_by": admin['_id'],
+                "rejected_at": datetime.utcnow()
+            }}
+        )
+        return {"success": True, "message": "Transaction rejected"}
+    
+    raise HTTPException(status_code=400, detail="Invalid action")
+
+@api_router.get("/admin/stats")
+async def get_admin_stats(admin = Depends(get_admin_user)):
+    total_users = await db.users.count_documents({"is_admin": False})
+    today = (datetime.utcnow() + timedelta(hours=5, minutes=30)).date().isoformat()
+    
+    today_bets = await db.bets.count_documents({"result_date": today})
+    today_bets_cursor = db.bets.find({"result_date": today})
+    today_bet_amount = 0
+    async for bet in today_bets_cursor:
+        today_bet_amount += bet.get('bet_amount', 0)
+    
+    pending_withdrawals = await db.transactions.count_documents({"type": "withdraw", "status": "pending"})
+    pending_deposits = await db.transactions.count_documents({"type": "add_money", "status": "pending"})
+    
+    return {
+        "total_users": total_users,
+        "today_bets": today_bets,
+        "today_bet_amount": today_bet_amount,
+        "pending_withdrawals": pending_withdrawals,
+        "pending_deposits": pending_deposits
+    }
+
+@api_router.get("/admin/app-control")
+async def get_app_control(admin = Depends(get_admin_user)):
+    control = await db.app_control.find_one({"_id": "status"})
+    return serialize_doc(control) if control else {}
+
+@api_router.post("/admin/app-control")
+async def update_app_control(request: UpdateAppControlRequest, admin = Depends(get_admin_user)):
+    await db.app_control.update_one(
+        {"_id": "status"},
+        {"$set": {
+            "mode": request.mode,
+            "message": request.message,
+            "bettingEnabled": request.bettingEnabled,
+            "walletEnabled": request.walletEnabled,
+            "withdrawEnabled": request.withdrawEnabled,
+            "resultEntryEnabled": request.resultEntryEnabled,
+            "updatedAt": datetime.utcnow()
+        }},
+        upsert=True
+    )
+    return {"success": True}
+
+@api_router.get("/admin/games")
+async def get_all_games(admin = Depends(get_admin_user)):
+    games = await db.games.find().to_list(100)
+    return [serialize_doc(g) for g in games]
+
+@api_router.post("/admin/games")
+async def create_game(request: CreateGameRequest, admin = Depends(get_admin_user)):
+    game_doc = {
+        "name": request.name,
+        "result_time": request.result_time,
+        "cutoff_minutes_before": request.cutoff_minutes_before,
+        "is_active": True,
+        "created_at": datetime.utcnow()
+    }
+    result = await db.games.insert_one(game_doc)
+    return {"success": True, "game_id": str(result.inserted_id)}
+
+@api_router.put("/admin/games/{game_id}")
+async def update_game(game_id: str, request: UpdateGameRequest, admin = Depends(get_admin_user)):
+    update_data = {k: v for k, v in request.dict().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No data to update")
+    
+    await db.games.update_one(
+        {"_id": ObjectId(game_id)},
+        {"$set": update_data}
+    )
+    return {"success": True}
+
+@api_router.delete("/admin/games/{game_id}")
+async def delete_game(game_id: str, admin = Depends(get_admin_user)):
+    await db.games.delete_one({"_id": ObjectId(game_id)})
+    return {"success": True}
+
+@api_router.get("/app-control")
+async def get_public_app_control():
+    control = await db.app_control.find_one({"_id": "status"})
+    if control:
+        return {
+            "mode": control.get('mode'),
+            "message": control.get('message'),
+            "bettingEnabled": control.get('bettingEnabled'),
+            "walletEnabled": control.get('walletEnabled'),
+            "withdrawEnabled": control.get('withdrawEnabled')
+        }
+    return {"mode": "normal", "message": "", "bettingEnabled": True, "walletEnabled": True, "withdrawEnabled": True}
+
+# Include router
 app.include_router(api_router)
 
 app.add_middleware(
@@ -63,12 +703,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+@app.on_event("startup")
+async def startup_event():
+    await init_app_control()
+    await init_admin()
+    await init_games()
+    logger.info("App initialized")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
