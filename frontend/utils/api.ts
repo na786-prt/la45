@@ -11,7 +11,7 @@ export const api = axios.create({
 api.interceptors.request.use(async (config) => {
   const token = await AsyncStorage.getItem('session_token');
   if (token) {
-    config.headers.Authorization = token;
+    config.headers.authorization = token;
   }
   return config;
 });
