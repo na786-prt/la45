@@ -469,7 +469,7 @@ export default function BetScreen() {
           <View style={styles.balanceCardContainer}>
             <BlurView intensity={20} tint="dark" style={styles.balanceCard}>
               <LinearGradient
-                colors={['rgba(0, 245, 255, 0.2)', 'rgba(157, 0, 255, 0.2)']}
+                colors={['rgba(255, 215, 0, 0.2)', 'rgba(212, 175, 55, 0.2)']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.balanceGradient}
