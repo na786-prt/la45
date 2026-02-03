@@ -31,7 +31,6 @@ export default function HomeScreen() {
   const [balance, setBalance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [appControl, setAppControl] = useState<any>(null);
-  const [selectedTab, setSelectedTab] = useState<'single' | 'double' | 'triple'>('single');
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
 
   useEffect(() => {
