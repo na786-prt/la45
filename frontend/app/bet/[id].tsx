@@ -381,7 +381,7 @@ export default function BetScreen() {
                   style={styles.qtyButton}
                   onPress={() => { if (quantity > 0) setQuantity(quantity - 1); }}
                 >
-                  <Ionicons name="remove" size={16} color="#00F5FF" />
+                  <Ionicons name="remove" size={16} color="#FFD700" />
                 </TouchableOpacity>
                 
                 <TextInput
