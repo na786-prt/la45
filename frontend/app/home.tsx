@@ -252,13 +252,11 @@ const styles = StyleSheet.create({
   maintenanceTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     marginTop: 16,
   },
   maintenanceText: {
     fontSize: 16,
-    fontFamily: 'WorkSans-Regular',
     color: '#999',
     marginTop: 8,
     textAlign: 'center',
@@ -298,7 +296,6 @@ const styles = StyleSheet.create({
     color: '#DAA520',
     fontSize: 12,
     fontWeight: 'bold',
-    fontFamily: 'WorkSans-Bold',
     letterSpacing: 1,
   },
   balanceCard: {
@@ -318,7 +315,6 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     fontSize: 12,
-    fontFamily: 'WorkSans-Regular',
     color: '#999',
     marginBottom: 4,
     letterSpacing: 0.5,
@@ -326,7 +322,6 @@ const styles = StyleSheet.create({
   balanceAmount: {
     fontSize: 32,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     letterSpacing: 1,
   },
@@ -381,14 +376,12 @@ const styles = StyleSheet.create({
   gameName: {
     fontSize: 20,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     marginBottom: 4,
     letterSpacing: 1,
   },
   gameResultTime: {
     fontSize: 13,
-    fontFamily: 'WorkSans-Regular',
     color: '#fff',
     marginBottom: 4,
   },
@@ -401,13 +394,11 @@ const styles = StyleSheet.create({
   countdownTime: {
     fontSize: 14,
     fontWeight: 'bold',
-    fontFamily: 'WorkSans-Bold',
     color: '#DAA520',
     letterSpacing: 1,
   },
   cutoffText: {
     fontSize: 12,
-    fontFamily: 'WorkSans-Regular',
     color: '#991B1B',
     marginTop: 4,
   },
@@ -431,7 +422,6 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 10,
     fontWeight: 'bold',
-    fontFamily: 'WorkSans-Bold',
     letterSpacing: 1,
   },
   bottomNav: {
@@ -449,13 +439,11 @@ const styles = StyleSheet.create({
   },
   navText: {
     fontSize: 11,
-    fontFamily: 'WorkSans-Regular',
     color: '#666',
     marginTop: 4,
   },
   navTextActive: {
     fontSize: 11,
-    fontFamily: 'WorkSans-Bold',
     color: '#DAA520',
     marginTop: 4,
   },

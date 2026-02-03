@@ -397,7 +397,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     letterSpacing: 1,
   },
@@ -409,7 +408,6 @@ const styles = StyleSheet.create({
   },
   timer: {
     fontSize: 13,
-    fontFamily: 'WorkSans-Bold',
     color: '#DAA520',
     letterSpacing: 0.5,
   },
@@ -432,13 +430,11 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     fontSize: 12,
-    fontFamily: 'WorkSans-Regular',
     color: '#999',
   },
   balanceAmount: {
     fontSize: 24,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     letterSpacing: 1,
   },
@@ -452,13 +448,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     letterSpacing: 1.5,
   },
   sectionNote: {
     fontSize: 11,
-    fontFamily: 'WorkSans-Regular',
     color: '#991B1B',
     marginBottom: 12,
   },
@@ -481,13 +475,11 @@ const styles = StyleSheet.create({
   positionLabel: {
     fontSize: 20,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     letterSpacing: 2,
   },
   betPayout: {
     fontSize: 12,
-    fontFamily: 'WorkSans-Bold',
     color: '#999',
   },
   numberInput: {
@@ -499,7 +491,6 @@ const styles = StyleSheet.create({
     borderColor: '#DAA520',
     fontSize: 28,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     textAlign: 'center',
     letterSpacing: 8,
@@ -517,7 +508,6 @@ const styles = StyleSheet.create({
   },
   qtyLabel: {
     fontSize: 12,
-    fontFamily: 'WorkSans-Bold',
     color: '#999',
   },
   qtyControls: {
@@ -539,7 +529,6 @@ const styles = StyleSheet.create({
   qtyValue: {
     fontSize: 16,
     fontWeight: 'bold',
-    fontFamily: 'WorkSans-Bold',
     color: '#DAA520',
     minWidth: 32,
     textAlign: 'center',
@@ -555,7 +544,6 @@ const styles = StyleSheet.create({
   addButtonText: {
     fontSize: 12,
     fontWeight: 'bold',
-    fontFamily: 'WorkSans-Bold',
     color: '#DAA520',
     letterSpacing: 1,
   },
@@ -587,7 +575,6 @@ const styles = StyleSheet.create({
   },
   cartItemText: {
     fontSize: 11,
-    fontFamily: 'WorkSans-Regular',
     color: '#DAA520',
   },
   cartSummary: {
@@ -598,13 +585,11 @@ const styles = StyleSheet.create({
   },
   cartTotal: {
     fontSize: 11,
-    fontFamily: 'WorkSans-Regular',
     color: '#999',
   },
   cartTotalAmount: {
     fontSize: 20,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     letterSpacing: 1,
   },
@@ -620,7 +605,6 @@ const styles = StyleSheet.create({
   placeAllButtonText: {
     fontSize: 13,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#0B0B0F',
     letterSpacing: 1,
   },
