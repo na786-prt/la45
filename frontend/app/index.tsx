@@ -194,7 +194,7 @@ export default function AuthScreen() {
                     disabled={loading}
                   >
                     <LinearGradient
-                      colors={['#9D00FF', '#FF006E']}
+                      colors={['#FFD700', '#D4AF37']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                       style={styles.buttonGradient}
@@ -242,7 +242,7 @@ export default function AuthScreen() {
                     disabled={loading}
                   >
                     <LinearGradient
-                      colors={['#9D00FF', '#FF006E']}
+                      colors={['#FFD700', '#D4AF37']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                       style={styles.buttonGradient}
@@ -307,7 +307,7 @@ export default function AuthScreen() {
                     disabled={loading}
                   >
                     <LinearGradient
-                      colors={['#9D00FF', '#FF006E']}
+                      colors={['#FFD700', '#D4AF37']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                       style={styles.buttonGradient}
@@ -356,7 +356,7 @@ export default function AuthScreen() {
                     disabled={loading}
                   >
                     <LinearGradient
-                      colors={['#9D00FF', '#FF006E']}
+                      colors={['#FFD700', '#D4AF37']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                       style={styles.buttonGradient}
