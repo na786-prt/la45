@@ -615,14 +615,13 @@ def main():
     tester = BackendTester()
     
     try:
-        success = tester.run_complete_test_suite()
-        tester.print_summary()
+        success = tester.run_comprehensive_review_tests()
         
         if success:
-            print("🎉 All tests completed successfully!")
+            print("🎉 All comprehensive backend API tests completed successfully!")
             return 0
         else:
-            print("💥 Some tests failed. Check the summary above.")
+            print("💥 Some backend API tests failed. Check the summary above.")
             return 1
             
     except Exception as e:
