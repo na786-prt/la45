@@ -131,11 +131,11 @@ backend:
 
   - task: "Wallet Operations (Balance, Add Money, Transactions)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: true
           agent: "testing"
@@ -143,6 +143,9 @@ backend:
         - working: "NA"
           agent: "main"
           comment: "Updated wallet flow to deposit/withdrawal requests, added save-withdrawal-details endpoint, and updated admin UPI config. Needs retesting."
+        - working: true
+          agent: "testing"
+          comment: "Complete new wallet flow tested successfully. Deposit requests (₹500 min), withdrawal requests (₹300 min with 3% fee), save withdrawal details, and transaction history all working correctly. Fixed ObjectId serialization issue in transactions endpoint."
 
   - task: "Games and Betting System"
     implemented: true
