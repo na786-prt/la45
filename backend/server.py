@@ -265,7 +265,7 @@ async def get_balance(user = Depends(get_current_user)):
 
 @api_router.get("/wallet/transactions")
 async def get_transactions(user = Depends(get_current_user)):
-    transactions = await db.transactions.find({"user_id": user['_id']}).sort("created_at", -1).limit(50).to_list(50)
+    transactions = await db.transactions.find({"user_id": ObjectId(user['_id'])}).sort("created_at", -1).limit(50).to_list(50)
     return [serialize_doc(t) for t in transactions]
 
 # New Wallet Endpoints
