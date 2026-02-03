@@ -34,14 +34,6 @@ export default function HomeScreen() {
   const [appControl, setAppControl] = useState<any>(null);
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
 
-  if (!fontsLoaded) {
-    return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: '#DAA520', fontSize: 18, fontFamily: 'WorkSans-Regular' }}>Loading...</Text>
-      </View>
-    );
-  }
-
   useEffect(() => {
     loadData();
   }, []);
