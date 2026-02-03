@@ -6,7 +6,9 @@ import {
   TouchableOpacity,
   Alert,
   ScrollView,
-  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -22,12 +24,6 @@ interface CartItem {
   betAmount: number;
   totalAmount: number;
   potentialWin: number;
-}
-
-interface BetInput {
-  position: string;
-  value: string;
-  maxDigits: number;
 }
 
 export default function BetScreen() {
