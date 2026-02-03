@@ -12,12 +12,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import api from '../../utils/api';
 import { useAuthStore } from '../../store/authStore';
+import useCustomFonts from '../../hooks/useFonts';
 
 export default function AdminLoginScreen() {
   const router = useRouter();
   const { setSession } = useAuthStore();
+  const fontsLoaded = useCustomFonts();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -50,24 +54,26 @@ export default function AdminLoginScreen() {
       >
         <View style={styles.content}>
           <View style={styles.header}>
-            <Ionicons name="shield-checkmark" size={64} color="#FF6B6B" />
-            <Text style={styles.title}>Admin Access</Text>
-            <Text style={styles.subtitle}>TRIPLE WIN Admin Panel</Text>
+            <View style={styles.iconBadge}>
+              <Ionicons name="shield-checkmark" size={40} color="#00F5FF" />
+            </View>
+            <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>ADMIN ACCESS</Text>
+            <Text style={[styles.subtitle, fontsLoaded && { fontFamily: 'Rajdhani' }]}>TRIPLE WIN CONTROL NODE</Text>
           </View>
 
-          <View style={styles.form}>
+          <BlurView intensity={18} tint="dark" style={styles.form}>
             <TextInput
-              style={styles.input}
+              style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
               placeholder="Username"
-              placeholderTextColor="#666"
+              placeholderTextColor="rgba(0, 245, 255, 0.4)"
               value={username}
               onChangeText={setUsername}
               autoCapitalize="none"
             />
             <TextInput
-              style={styles.input}
+              style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
               placeholder="Password"
-              placeholderTextColor="#666"
+              placeholderTextColor="rgba(0, 245, 255, 0.4)"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -77,12 +83,21 @@ export default function AdminLoginScreen() {
               onPress={handleLogin}
               disabled={loading}
             >
-              <Text style={styles.buttonText}>{loading ? 'Logging in...' : 'Login'}</Text>
+              <LinearGradient
+                colors={['#9D00FF', '#FF006E']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.buttonGradient}
+              >
+                <Text style={[styles.buttonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                  {loading ? 'LOGGING IN...' : 'LOGIN'}
+                </Text>
+              </LinearGradient>
             </TouchableOpacity>
-          </View>
+          </BlurView>
 
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>Back to Home</Text>
+            <Text style={[styles.backText, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Back to Home</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -93,7 +108,7 @@ export default function AdminLoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#0A0E27',
   },
   keyboardView: {
     flex: 1,
@@ -105,53 +120,70 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginBottom: 48,
+    marginBottom: 32,
+  },
+  iconBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 245, 255, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.4)',
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#FF6B6B',
+    fontSize: 24,
+    color: '#FF006E',
     marginTop: 16,
+    letterSpacing: 2,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#999',
-    marginTop: 8,
+    fontSize: 12,
+    color: '#00F5FF',
+    marginTop: 6,
+    letterSpacing: 1,
   },
   form: {
-    gap: 16,
+    gap: 14,
+    padding: 20,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(157, 0, 255, 0.4)',
   },
   input: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: '#00F5FF',
     paddingHorizontal: 16,
-    paddingVertical: 16,
-    fontSize: 16,
-    color: '#fff',
+    paddingVertical: 14,
+    fontSize: 14,
+    color: '#00F5FF',
   },
   button: {
-    backgroundColor: '#FF6B6B',
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
+    borderRadius: 10,
+    overflow: 'hidden',
     marginTop: 8,
   },
+  buttonGradient: {
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
   buttonDisabled: {
-    opacity: 0.5,
+    opacity: 0.6,
   },
   buttonText: {
     color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 14,
+    letterSpacing: 1,
   },
   backButton: {
     alignItems: 'center',
     marginTop: 24,
   },
   backText: {
-    color: '#999',
-    fontSize: 14,
+    color: '#666',
+    fontSize: 12,
   },
 });
