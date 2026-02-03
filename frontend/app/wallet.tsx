@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,26 +7,54 @@ import {
   TouchableOpacity,
   TextInput,
   Alert,
+  Modal,
+  Animated,
   Image,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import api from '../utils/api';
+import useCustomFonts from '../hooks/useFonts';
 
 export default function WalletScreen() {
   const router = useRouter();
+  const fontsLoaded = useCustomFonts();
   const [balance, setBalance] = useState(0);
-  const [transactions, setTransactions] = useState<any[]>([]);
-  const [showAddMoney, setShowAddMoney] = useState(false);
-  const [showWithdraw, setShowWithdraw] = useState(false);
-  const [amount, setAmount] = useState('');
-  const [upiRef, setUpiRef] = useState('');
-  const [screenshot, setScreenshot] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [transactions, setTransactions] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState({ deposits: [], withdrawals: [] });
+  const [refreshing, setRefreshing] = useState(false);
+  
+  // Deposit modal
+  const [depositModal, setDepositModal] = useState(false);
+  const [upiSettings, setUpiSettings] = useState({ upi_id: null, upi_qr_base64: null });
+  const [depositAmount, setDepositAmount] = useState('');
+  const [utrNumber, setUtrNumber] = useState('');
+  
+  // Withdraw modal
+  const [withdrawModal, setWithdrawModal] = useState(false);
+  const [withdrawType, setWithdrawType] = useState('upi');
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [upiId, setUpiId] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [ifscCode, setIfscCode] = useState('');
+  const [accountHolderName, setAccountHolderName] = useState('');
+  const [saveDetails, setSaveDetails] = useState(false);
+  
+  const glowAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, { toValue: 1, duration: 2000, useNativeDriver: false }),
+        Animated.timing(glowAnim, { toValue: 0, duration: 2000, useNativeDriver: false }),
+      ])
+    ).start();
+  }, []);
+
+  const glowIntensity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
 
   useEffect(() => {
     loadData();
@@ -34,499 +62,545 @@ export default function WalletScreen() {
 
   const loadData = async () => {
     try {
-      const [balanceRes, txnRes] = await Promise.all([
+      const [balanceRes, transactionsRes, pendingRes] = await Promise.all([
         api.get('/wallet/balance'),
         api.get('/wallet/transactions'),
+        api.get('/wallet/pending-requests'),
       ]);
       setBalance(balanceRes.data.balance);
-      setTransactions(txnRes.data);
+      setTransactions(transactionsRes.data);
+      setPendingRequests(pendingRes.data);
     } catch (error) {
       console.error('Failed to load wallet data:', error);
     }
   };
 
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      quality: 0.5,
-      base64: true,
-    });
-
-    if (!result.canceled && result.assets[0].base64) {
-      setScreenshot(`data:image/jpeg;base64,${result.assets[0].base64}`);
+  const openDepositModal = async () => {
+    try {
+      const res = await api.get('/wallet/upi-settings');
+      setUpiSettings(res.data);
+      setDepositModal(true);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to load UPI settings');
     }
   };
 
-  const handleAddMoney = async () => {
-    const amountNum = parseFloat(amount);
-    if (!amountNum || amountNum < 10) {
-      Alert.alert('Error', 'Minimum amount is ₹10');
+  const submitDeposit = async () => {
+    if (!depositAmount || parseFloat(depositAmount) < 300) {
+      Alert.alert('Error', 'Minimum deposit is ₹300');
       return;
     }
-    if (!upiRef) {
-      Alert.alert('Error', 'Please enter UPI reference number');
-      return;
-    }
-    if (!screenshot) {
-      Alert.alert('Error', 'Please upload payment screenshot');
+    if (!utrNumber || utrNumber.length < 10) {
+      Alert.alert('Error', 'Please enter valid UTR number');
       return;
     }
 
-    setLoading(true);
     try {
-      const response = await api.post('/wallet/add-money', {
-        amount: amountNum,
-        upi_ref: upiRef,
-        upi_screenshot_base64: screenshot,
+      await api.post('/wallet/deposit-request', {
+        amount: parseFloat(depositAmount),
+        utr_number: utrNumber,
       });
-      
-      if (response.data.success) {
-        Alert.alert('Success', response.data.message);
-        setShowAddMoney(false);
-        setAmount('');
-        setUpiRef('');
-        setScreenshot('');
-        loadData();
-      }
+      Alert.alert('Success', 'Deposit request submitted! Admin will approve soon.');
+      setDepositModal(false);
+      setDepositAmount('');
+      setUtrNumber('');
+      loadData();
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to submit request');
-    } finally {
-      setLoading(false);
     }
   };
 
-  const handleWithdraw = async () => {
-    const amountNum = parseFloat(amount);
-    if (!amountNum || amountNum < 100) {
-      Alert.alert('Error', 'Minimum withdrawal is ₹100');
-      return;
+  const openWithdrawModal = async () => {
+    try {
+      const res = await api.get('/wallet/saved-details');
+      if (res.data) {
+        setWithdrawType(res.data.withdraw_type || 'upi');
+        setUpiId(res.data.upi_id || '');
+        setAccountNumber(res.data.account_number || '');
+        setIfscCode(res.data.ifsc_code || '');
+        setAccountHolderName(res.data.account_holder_name || '');
+      }
+      setWithdrawModal(true);
+    } catch (error) {
+      setWithdrawModal(true);
     }
-    if (amountNum > balance) {
-      Alert.alert('Error', 'Insufficient balance');
+  };
+
+  const submitWithdraw = async () => {
+    if (!withdrawAmount || parseFloat(withdrawAmount) < 300) {
+      Alert.alert('Error', 'Minimum withdrawal is ₹300');
       return;
     }
 
-    setLoading(true);
+    const amount = parseFloat(withdrawAmount);
+    const fee = amount * 0.03;
+    const total = amount + fee;
+
+    if (withdrawType === 'upi' && !upiId) {
+      Alert.alert('Error', 'Please enter UPI ID');
+      return;
+    }
+
+    if (withdrawType === 'bank' && (!accountNumber || !ifscCode || !accountHolderName)) {
+      Alert.alert('Error', 'Please fill all bank details');
+      return;
+    }
+
     try {
-      const response = await api.post('/wallet/withdraw', {
-        amount: amountNum,
+      const res = await api.post('/wallet/withdraw-request', {
+        amount,
+        withdraw_type: withdrawType,
+        upi_id: withdrawType === 'upi' ? upiId : null,
+        account_number: withdrawType === 'bank' ? accountNumber : null,
+        ifsc_code: withdrawType === 'bank' ? ifscCode : null,
+        account_holder_name: withdrawType === 'bank' ? accountHolderName : null,
+        save_details: saveDetails,
       });
-      
-      if (response.data.success) {
-        Alert.alert('Success', response.data.message);
-        setShowWithdraw(false);
-        setAmount('');
-        loadData();
-      }
+      Alert.alert('Success', `Withdrawal request submitted!\nAmount: ₹${amount}\nFee: ₹${fee.toFixed(2)}\nTotal: ₹${total.toFixed(2)}`);
+      setWithdrawModal(false);
+      setWithdrawAmount('');
+      loadData();
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to submit request');
-    } finally {
-      setLoading(false);
     }
   };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'completed':
-      case 'approved':
-        return '#10B981';
-      case 'pending':
-        return '#F59E0B';
-      case 'rejected':
-        return '#EF4444';
-      default:
-        return '#999';
-    }
-  };
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'add_money':
-        return 'add-circle';
-      case 'withdraw':
-        return 'remove-circle';
-      case 'bet_debit':
-        return 'ticket';
-      case 'win_credit':
-        return 'trophy';
-      default:
-        return 'swap-horizontal';
-    }
-  };
-
-  if (showAddMoney) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.flex}
-        >
-          <ScrollView>
-            <View style={styles.header}>
-              <TouchableOpacity onPress={() => setShowAddMoney(false)}>
-                <Ionicons name="close" size={28} color="#fff" />
-              </TouchableOpacity>
-              <Text style={styles.title}>Add Money</Text>
-              <View style={styles.placeholder} />
-            </View>
-
-            <View style={styles.form}>
-              <Text style={styles.label}>Amount (₹)</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter amount"
-                placeholderTextColor="#666"
-                value={amount}
-                onChangeText={setAmount}
-                keyboardType="numeric"
-              />
-
-              <Text style={styles.label}>UPI Reference Number</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter UPI ref number"
-                placeholderTextColor="#666"
-                value={upiRef}
-                onChangeText={setUpiRef}
-              />
-
-              <Text style={styles.label}>Payment Screenshot</Text>
-              <TouchableOpacity style={styles.uploadButton} onPress={pickImage}>
-                <Ionicons name="cloud-upload" size={24} color="#8B5CF6" />
-                <Text style={styles.uploadText}>
-                  {screenshot ? 'Screenshot Uploaded' : 'Upload Screenshot'}
-                </Text>
-              </TouchableOpacity>
-              {screenshot && (
-                <Image source={{ uri: screenshot }} style={styles.previewImage} />
-              )}
-
-              <TouchableOpacity
-                style={[styles.submitButton, loading && styles.submitButtonDisabled]}
-                onPress={handleAddMoney}
-                disabled={loading}
-              >
-                <Text style={styles.submitButtonText}>{loading ? 'Submitting...' : 'Submit Request'}</Text>
-              </TouchableOpacity>
-
-              <Text style={styles.info}>
-                Make payment via UPI and submit the reference number with screenshot. Admin will approve within 24 hours.
-              </Text>
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    );
-  }
-
-  if (showWithdraw) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => setShowWithdraw(false)}>
-            <Ionicons name="close" size={28} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.title}>Withdraw Money</Text>
-          <View style={styles.placeholder} />
-        </View>
-
-        <View style={styles.form}>
-          <View style={styles.balanceCard}>
-            <Text style={styles.balanceLabel}>Available Balance</Text>
-            <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
-          </View>
-
-          <Text style={styles.label}>Withdrawal Amount (₹)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter amount"
-            placeholderTextColor="#666"
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="numeric"
-          />
-
-          <TouchableOpacity
-            style={[styles.submitButton, loading && styles.submitButtonDisabled]}
-            onPress={handleWithdraw}
-            disabled={loading}
-          >
-            <Text style={styles.submitButtonText}>{loading ? 'Submitting...' : 'Request Withdrawal'}</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.info}>
-            Minimum withdrawal: ₹100. Admin will process within 24-48 hours.
-          </Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+      {/* Header */}
+      <LinearGradient
+        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.header}
+      >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
         </TouchableOpacity>
-        <Text style={styles.title}>Wallet</Text>
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>WALLET</Text>
         <View style={styles.placeholder} />
-      </View>
+      </LinearGradient>
 
-      <View style={styles.walletCard}>
-        <Text style={styles.balanceLabel}>Total Balance</Text>
-        <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
-        <View style={styles.actions}>
-          <TouchableOpacity style={styles.actionButton} onPress={() => setShowAddMoney(true)}>
-            <Ionicons name="add-circle" size={20} color="#fff" />
-            <Text style={styles.actionButtonText}>Add Money</Text>
+      <ScrollView style={styles.scrollView}>
+        {/* Balance Card */}
+        <View style={styles.balanceCardContainer}>
+          <BlurView intensity={25} tint="dark" style={styles.balanceCard}>
+            <LinearGradient
+              colors={['rgba(0, 245, 255, 0.3)', 'rgba(157, 0, 255, 0.3)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.balanceGradient}
+            >
+              <View>
+                <Text style={[styles.balanceLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>
+                  AVAILABLE BALANCE
+                </Text>
+                <Animated.Text style={[
+                  styles.balanceAmount,
+                  fontsLoaded && { fontFamily: 'Orbitron-Bold' },
+                  { opacity: glowIntensity }
+                ]}>
+                  ₹{balance.toFixed(2)}
+                </Animated.Text>
+              </View>
+              <View style={styles.balanceDiamond}>
+                <Text style={styles.diamondIcon}>◆</Text>
+              </View>
+            </LinearGradient>
+          </BlurView>
+        </View>
+
+        {/* Action Buttons */}
+        <View style={styles.actionsContainer}>
+          <TouchableOpacity style={styles.actionButton} onPress={openDepositModal}>
+            <LinearGradient
+              colors={['#9D00FF', '#FF006E']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.actionGradient}
+            >
+              <Ionicons name="add-circle" size={28} color="#fff" />
+              <Text style={[styles.actionText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                ADD MONEY
+              </Text>
+            </LinearGradient>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.actionButtonSecondary]}
-            onPress={() => setShowWithdraw(true)}
-          >
-            <Ionicons name="cash" size={20} color="#8B5CF6" />
-            <Text style={[styles.actionButtonText, styles.actionButtonTextSecondary]}>Withdraw</Text>
+
+          <TouchableOpacity style={styles.actionButton} onPress={openWithdrawModal}>
+            <LinearGradient
+              colors={['#FF006E', '#9D00FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.actionGradient}
+            >
+              <Ionicons name="cash-outline" size={28} color="#fff" />
+              <Text style={[styles.actionText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                WITHDRAW
+              </Text>
+            </LinearGradient>
           </TouchableOpacity>
         </View>
-      </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Recent Transactions</Text>
-        <ScrollView>
-          {transactions.map((txn) => (
-            <View key={txn._id} style={styles.txnCard}>
-              <View style={styles.txnIcon}>
-                <Ionicons name={getTypeIcon(txn.type)} size={24} color="#8B5CF6" />
+        {/* Pending Requests */}
+        {(pendingRequests.deposits.length > 0 || pendingRequests.withdrawals.length > 0) && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+              /// PENDING REQUESTS
+            </Text>
+            {pendingRequests.deposits.map((req: any) => (
+              <View key={req._id} style={styles.requestCard}>
+                <BlurView intensity={15} tint="dark" style={styles.requestBlur}>
+                  <View style={styles.requestContent}>
+                    <Ionicons name="time-outline" size={20} color="#FF006E" />
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={[styles.requestType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        DEPOSIT - ₹{req.amount}
+                      </Text>
+                      <Text style={styles.requestUtr}>UTR: {req.utr_number}</Text>
+                    </View>
+                    <Text style={styles.requestStatus}>PENDING</Text>
+                  </View>
+                </BlurView>
               </View>
-              <View style={styles.txnDetails}>
-                <Text style={styles.txnType}>
-                  {txn.type.replace('_', ' ').toUpperCase()}
-                </Text>
-                <Text style={styles.txnDate}>
-                  {new Date(txn.created_at).toLocaleString()}
-                </Text>
+            ))}
+            {pendingRequests.withdrawals.map((req: any) => (
+              <View key={req._id} style={styles.requestCard}>
+                <BlurView intensity={15} tint="dark" style={styles.requestBlur}>
+                  <View style={styles.requestContent}>
+                    <Ionicons name="time-outline" size={20} color="#9D00FF" />
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={[styles.requestType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        WITHDRAWAL - ₹{req.amount}
+                      </Text>
+                      <Text style={styles.requestUtr}>
+                        {req.withdraw_type === 'upi' ? `UPI: ${req.upi_id}` : `Bank: ${req.account_number}`}
+                      </Text>
+                    </View>
+                    <Text style={styles.requestStatus}>PENDING</Text>
+                  </View>
+                </BlurView>
               </View>
-              <View style={styles.txnRight}>
-                <Text
-                  style={[
-                    styles.txnAmount,
-                    (txn.type === 'add_money' || txn.type === 'win_credit') && styles.txnAmountPositive,
-                  ]}
-                >
-                  {(txn.type === 'add_money' || txn.type === 'win_credit') ? '+' : '-'}₹{txn.amount}
-                </Text>
-                <Text style={[styles.txnStatus, { color: getStatusColor(txn.status) }]}>
-                  {txn.status.toUpperCase()}
-                </Text>
-              </View>
-            </View>
-          ))}
-          {transactions.length === 0 && (
+            ))}
+          </View>
+        )}
+
+        {/* Transaction History */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+            /// TRANSACTION HISTORY
+          </Text>
+          {transactions.length === 0 ? (
             <Text style={styles.emptyText}>No transactions yet</Text>
+          ) : (
+            transactions.slice(0, 10).map((txn: any, idx) => (
+              <View key={idx} style={styles.txnCard}>
+                <BlurView intensity={10} tint="dark" style={styles.txnBlur}>
+                  <View style={styles.txnContent}>
+                    <Ionicons 
+                      name={txn.type === 'deposit' ? 'arrow-down-circle' : txn.type === 'withdrawal' ? 'arrow-up-circle' : 'game-controller'} 
+                      size={20} 
+                      color={txn.type === 'deposit' ? '#00F5FF' : txn.type === 'withdrawal' ? '#FF006E' : '#9D00FF'} 
+                    />
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={[styles.txnType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        {txn.type.toUpperCase()}
+                      </Text>
+                      <Text style={styles.txnDate}>
+                        {new Date(txn.created_at).toLocaleDateString()}
+                      </Text>
+                    </View>
+                    <Text style={[
+                      styles.txnAmount,
+                      { color: txn.type === 'deposit' ? '#00F5FF' : '#FF006E' }
+                    ]}>
+                      {txn.type === 'deposit' ? '+' : '-'}₹{txn.amount}
+                    </Text>
+                  </View>
+                </BlurView>
+              </View>
+            ))
           )}
-        </ScrollView>
-      </View>
+        </View>
+
+        <View style={{ height: 40 }} />
+      </ScrollView>
+
+      {/* Deposit Modal */}
+      <Modal visible={depositModal} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <BlurView intensity={30} tint="dark" style={styles.modalBlur}>
+            <View style={styles.modalContent}>
+              <LinearGradient
+                colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+                style={styles.modalGradient}
+              >
+                <Text style={[styles.modalTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                  ADD MONEY
+                </Text>
+
+                {upiSettings.upi_id ? (
+                  <>
+                    <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                      PAY TO THIS UPI ID:
+                    </Text>
+                    <View style={styles.upiBox}>
+                      <Text style={[styles.upiId, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                        {upiSettings.upi_id}
+                      </Text>
+                      <TouchableOpacity onPress={() => {
+                        // Copy to clipboard functionality can be added
+                        Alert.alert('UPI ID', upiSettings.upi_id);
+                      }}>
+                        <Ionicons name="copy-outline" size={20} color="#00F5FF" />
+                      </TouchableOpacity>
+                    </View>
+
+                    {upiSettings.upi_qr_base64 && (
+                      <View style={styles.qrContainer}>
+                        <Image 
+                          source={{ uri: `data:image/png;base64,${upiSettings.upi_qr_base64}` }}
+                          style={styles.qrImage}
+                          resizeMode="contain"
+                        />
+                      </View>
+                    )}
+
+                    <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                      ENTER AMOUNT (MIN ₹300):
+                    </Text>
+                    <TextInput
+                      style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                      value={depositAmount}
+                      onChangeText={setDepositAmount}
+                      keyboardType="number-pad"
+                      placeholder="300"
+                      placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                    />
+
+                    <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                      ENTER UTR NUMBER:
+                    </Text>
+                    <TextInput
+                      style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                      value={utrNumber}
+                      onChangeText={setUtrNumber}
+                      placeholder="UTR/Transaction ID"
+                      placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                    />
+
+                    <TouchableOpacity style={styles.submitButton} onPress={submitDeposit}>
+                      <LinearGradient
+                        colors={['#9D00FF', '#FF006E']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.submitGradient}
+                      >
+                        <Text style={[styles.submitText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                          SUBMIT REQUEST
+                        </Text>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <Text style={styles.errorText}>Admin UPI not configured yet!</Text>
+                )}
+
+                <TouchableOpacity style={styles.closeButton} onPress={() => setDepositModal(false)}>
+                  <Text style={[styles.closeText, fontsLoaded && { fontFamily: 'Rajdhani' }]}>CLOSE</Text>
+                </TouchableOpacity>
+              </LinearGradient>
+            </View>
+          </BlurView>
+        </View>
+      </Modal>
+
+      {/* Withdraw Modal */}
+      <Modal visible={withdrawModal} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <BlurView intensity={30} tint="dark" style={styles.modalBlur}>
+            <ScrollView style={styles.modalScroll}>
+              <View style={styles.modalContent}>
+                <LinearGradient
+                  colors={['rgba(255, 0, 110, 0.3)', 'rgba(157, 0, 255, 0.3)']}
+                  style={styles.modalGradient}
+                >
+                  <Text style={[styles.modalTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                    WITHDRAW MONEY
+                  </Text>
+
+                  <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                    AMOUNT (MIN ₹300 + 3% FEE):
+                  </Text>
+                  <TextInput
+                    style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                    value={withdrawAmount}
+                    onChangeText={setWithdrawAmount}
+                    keyboardType="number-pad"
+                    placeholder="300"
+                    placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                  />
+
+                  <View style={styles.typeSelector}>
+                    <TouchableOpacity 
+                      style={[styles.typeButton, withdrawType === 'upi' && styles.typeButtonActive]}
+                      onPress={() => setWithdrawType('upi')}
+                    >
+                      <Text style={[styles.typeText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>UPI</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                      style={[styles.typeButton, withdrawType === 'bank' && styles.typeButtonActive]}
+                      onPress={() => setWithdrawType('bank')}
+                    >
+                      <Text style={[styles.typeText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>BANK</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {withdrawType === 'upi' ? (
+                    <>
+                      <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        UPI ID:
+                      </Text>
+                      <TextInput
+                        style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                        value={upiId}
+                        onChangeText={setUpiId}
+                        placeholder="yourname@upi"
+                        placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        ACCOUNT HOLDER NAME:
+                      </Text>
+                      <TextInput
+                        style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                        value={accountHolderName}
+                        onChangeText={setAccountHolderName}
+                        placeholder="Full Name"
+                        placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      />
+
+                      <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        ACCOUNT NUMBER:
+                      </Text>
+                      <TextInput
+                        style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                        value={accountNumber}
+                        onChangeText={setAccountNumber}
+                        keyboardType="number-pad"
+                        placeholder="123456789"
+                        placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      />
+
+                      <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        IFSC CODE:
+                      </Text>
+                      <TextInput
+                        style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                        value={ifscCode}
+                        onChangeText={setIfscCode}
+                        placeholder="SBIN0001234"
+                        placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      />
+                    </>
+                  )}
+
+                  <TouchableOpacity 
+                    style={styles.saveCheckbox}
+                    onPress={() => setSaveDetails(!saveDetails)}
+                  >
+                    <Ionicons 
+                      name={saveDetails ? "checkbox" : "square-outline"} 
+                      size={20} 
+                      color="#00F5FF" 
+                    />
+                    <Text style={[styles.saveText, fontsLoaded && { fontFamily: 'Rajdhani' }]}>
+                      Save details for future
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.submitButton} onPress={submitWithdraw}>
+                    <LinearGradient
+                      colors={['#FF006E', '#9D00FF']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.submitGradient}
+                    >
+                      <Text style={[styles.submitText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                        SUBMIT REQUEST
+                      </Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.closeButton} onPress={() => setWithdrawModal(false)}>
+                    <Text style={[styles.closeText, fontsLoaded && { fontFamily: 'Rajdhani' }]}>CLOSE</Text>
+                  </TouchableOpacity>
+                </LinearGradient>
+              </View>
+            </ScrollView>
+          </BlurView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0a0a0a',
-  },
-  flex: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  placeholder: {
-    width: 40,
-  },
-  walletCard: {
-    backgroundColor: '#1a1a1a',
-    margin: 16,
-    padding: 20,
-    borderRadius: 16,
-  },
-  balanceLabel: {
-    fontSize: 14,
-    color: '#999',
-  },
-  balanceAmount: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: '#FFD700',
-    marginVertical: 8,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 16,
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#8B5CF6',
-    paddingVertical: 12,
-    borderRadius: 8,
-    gap: 8,
-  },
-  actionButtonSecondary: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#8B5CF6',
-  },
-  actionButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  actionButtonTextSecondary: {
-    color: '#8B5CF6',
-  },
-  section: {
-    flex: 1,
-    padding: 16,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 16,
-  },
-  txnCard: {
-    flexDirection: 'row',
-    backgroundColor: '#1a1a1a',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 8,
-    alignItems: 'center',
-  },
-  txnIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#8B5CF620',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  txnDetails: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  txnType: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  txnDate: {
-    fontSize: 12,
-    color: '#999',
-    marginTop: 2,
-  },
-  txnRight: {
-    alignItems: 'flex-end',
-  },
-  txnAmount: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  txnAmountPositive: {
-    color: '#10B981',
-  },
-  txnStatus: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  emptyText: {
-    color: '#999',
-    textAlign: 'center',
-    marginTop: 32,
-  },
-  form: {
-    padding: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#fff',
-    marginBottom: 8,
-    marginTop: 16,
-  },
-  input: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#333',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#fff',
-  },
-  uploadButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1a1a1a',
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: '#8B5CF6',
-    borderStyle: 'dashed',
-    paddingVertical: 20,
-    gap: 8,
-  },
-  uploadText: {
-    color: '#8B5CF6',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  previewImage: {
-    width: '100%',
-    height: 200,
-    borderRadius: 8,
-    marginTop: 12,
-  },
-  submitButton: {
-    backgroundColor: '#8B5CF6',
-    paddingVertical: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  submitButtonDisabled: {
-    opacity: 0.5,
-  },
-  submitButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  info: {
-    fontSize: 12,
-    color: '#999',
-    textAlign: 'center',
-    marginTop: 16,
-    lineHeight: 18,
-  },
-  balanceCard: {
-    backgroundColor: '#1a1a1a',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginBottom: 16,
-  },
+  container: { flex: 1, backgroundColor: '#0A0E27' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255, 0, 110, 0.3)' },
+  backButton: { padding: 8 },
+  title: { fontSize: 20, fontWeight: 'bold', color: '#FF006E', letterSpacing: 2 },
+  placeholder: { width: 40 },
+  scrollView: { flex: 1 },
+  balanceCardContainer: { margin: 16, borderRadius: 12, overflow: 'hidden' },
+  balanceCard: { borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(0, 245, 255, 0.5)' },
+  balanceGradient: { padding: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  balanceLabel: { fontSize: 11, color: '#00F5FF', marginBottom: 8, letterSpacing: 2 },
+  balanceAmount: { fontSize: 36, fontWeight: 'bold', color: '#00F5FF', textShadowColor: '#00F5FF', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 15 },
+  balanceDiamond: { width: 50, height: 50, backgroundColor: 'rgba(157, 0, 255, 0.3)', borderWidth: 2, borderColor: '#9D00FF', borderRadius: 8, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '45deg' }] },
+  diamondIcon: { fontSize: 24, color: '#9D00FF', transform: [{ rotate: '-45deg' }] },
+  actionsContainer: { flexDirection: 'row', paddingHorizontal: 16, gap: 12, marginBottom: 24 },
+  actionButton: { flex: 1, borderRadius: 12, overflow: 'hidden' },
+  actionGradient: { padding: 16, alignItems: 'center', gap: 8 },
+  actionText: { fontSize: 12, color: '#fff', letterSpacing: 1 },
+  section: { paddingHorizontal: 16, marginBottom: 24 },
+  sectionTitle: { fontSize: 14, color: '#FF006E', marginBottom: 12, letterSpacing: 2 },
+  requestCard: { marginBottom: 8, borderRadius: 8, overflow: 'hidden' },
+  requestBlur: { borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255, 0, 110, 0.3)' },
+  requestContent: { flexDirection: 'row', alignItems: 'center', padding: 12 },
+  requestType: { fontSize: 13, color: '#00F5FF', marginBottom: 4 },
+  requestUtr: { fontSize: 10, color: '#999' },
+  requestStatus: { fontSize: 10, color: '#FF006E', paddingHorizontal: 8, paddingVertical: 4, backgroundColor: 'rgba(255, 0, 110, 0.2)', borderRadius: 4 },
+  txnCard: { marginBottom: 8, borderRadius: 8, overflow: 'hidden' },
+  txnBlur: { borderRadius: 8, borderWidth: 1, borderColor: 'rgba(157, 0, 255, 0.3)' },
+  txnContent: { flexDirection: 'row', alignItems: 'center', padding: 12 },
+  txnType: { fontSize: 12, color: '#fff', marginBottom: 2 },
+  txnDate: { fontSize: 10, color: '#666' },
+  txnAmount: { fontSize: 14, fontWeight: 'bold' },
+  emptyText: { color: '#666', textAlign: 'center', marginTop: 20 },
+  modalOverlay: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(0, 0, 0, 0.8)' },
+  modalBlur: { flex: 1, justifyContent: 'center', padding: 16 },
+  modalScroll: { flex: 1 },
+  modalContent: { borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(157, 0, 255, 0.5)' },
+  modalGradient: { padding: 20 },
+  modalTitle: { fontSize: 20, color: '#FF006E', marginBottom: 20, textAlign: 'center', letterSpacing: 2 },
+  modalLabel: { fontSize: 12, color: '#00F5FF', marginBottom: 8, marginTop: 12 },
+  upiBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(0, 0, 0, 0.5)', padding: 16, borderRadius: 8, borderWidth: 1, borderColor: '#00F5FF', marginBottom: 12 },
+  upiId: { fontSize: 16, color: '#00F5FF', flex: 1 },
+  qrContainer: { alignItems: 'center', marginVertical: 16, backgroundColor: '#fff', padding: 8, borderRadius: 8 },
+  qrImage: { width: 150, height: 150 },
+  input: { backgroundColor: 'rgba(0, 0, 0, 0.5)', borderWidth: 1, borderColor: '#00F5FF', borderRadius: 8, padding: 12, color: '#00F5FF', fontSize: 14 },
+  typeSelector: { flexDirection: 'row', gap: 8, marginVertical: 12 },
+  typeButton: { flex: 1, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#666', alignItems: 'center' },
+  typeButtonActive: { borderColor: '#00F5FF', backgroundColor: 'rgba(0, 245, 255, 0.1)' },
+  typeText: { fontSize: 12, color: '#00F5FF' },
+  saveCheckbox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
+  saveText: { fontSize: 12, color: '#999' },
+  submitButton: { marginTop: 20, borderRadius: 8, overflow: 'hidden' },
+  submitGradient: { padding: 14, alignItems: 'center' },
+  submitText: { fontSize: 14, color: '#fff', letterSpacing: 1 },
+  closeButton: { marginTop: 12, padding: 12, alignItems: 'center' },
+  closeText: { fontSize: 12, color: '#666' },
+  errorText: { color: '#FF006E', textAlign: 'center', marginVertical: 20 },
 });
