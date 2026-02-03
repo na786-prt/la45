@@ -119,13 +119,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/transactions')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="cash" size={22} color="#FF006E" />
+              <Ionicons name="cash" size={22} color="#50C878" />
             </View>
             <View style={styles.actionContent}>
               <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Manage Transactions</Text>
               <Text style={styles.actionDesc}>Approve deposits & withdrawals</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
+            <Ionicons name="chevron-forward" size={20} color="#FFD700" />
           </TouchableOpacity>
 
           <TouchableOpacity
