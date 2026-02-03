@@ -175,13 +175,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/reports')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="bar-chart" size={22} color="#9D00FF" />
+              <Ionicons name="bar-chart" size={22} color="#50C878" />
             </View>
             <View style={styles.actionContent}>
               <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Reports</Text>
               <Text style={styles.actionDesc}>Lottery & date wise reports</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
+            <Ionicons name="chevron-forward" size={20} color="#FFD700" />
           </TouchableOpacity>
         </View>
       </ScrollView>
