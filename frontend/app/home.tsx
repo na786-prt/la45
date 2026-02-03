@@ -347,14 +347,14 @@ export default function HomeScreen() {
           <View style={{ height: 100 }} />
         </ScrollView>
 
-        {/* Cyberpunk Bottom Nav */}
+        {/* Bottom Nav */}
         <BlurView intensity={30} tint="dark" style={styles.bottomNav}>
           <LinearGradient
             colors={['rgba(212, 175, 55, 0.2)', 'transparent']}
             style={styles.bottomNavGradient}
           >
             <TouchableOpacity style={styles.navItem} onPress={() => {}}>
-              <Ionicons name="home-outline" size={24} color="#FFD700" />
+              <Ionicons name="home" size={24} color="#FFD700" />
               <Text style={[styles.navTextActive, fontsLoaded && { fontFamily: 'Orbitron' }]}>
                 HOME
               </Text>
@@ -362,21 +362,21 @@ export default function HomeScreen() {
             </TouchableOpacity>
             
             <TouchableOpacity style={styles.navItem} onPress={() => router.push('/my-bets')}>
-              <Ionicons name="grid-outline" size={24} color="#666" />
+              <Ionicons name="ticket-outline" size={24} color="#888" />
               <Text style={[styles.navText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
                 BETS
               </Text>
             </TouchableOpacity>
             
             <TouchableOpacity style={styles.navItem} onPress={() => router.push('/wallet')}>
-              <Ionicons name="wallet-outline" size={24} color="#666" />
+              <Ionicons name="wallet-outline" size={24} color="#888" />
               <Text style={[styles.navText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
                 WALLET
               </Text>
             </TouchableOpacity>
             
             <TouchableOpacity style={styles.navItem} onPress={() => router.push('/settings')}>
-              <Ionicons name="person-outline" size={24} color="#666" />
+              <Ionicons name="person-outline" size={24} color="#888" />
               <Text style={[styles.navText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
                 PROFILE
               </Text>
