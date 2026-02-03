@@ -240,51 +240,63 @@ backend:
 frontend:
   - task: "Cyberpunk UI - Wallet & Settings"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/app/wallet.tsx, /app/frontend/app/settings.tsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented cyberpunk wallet UI with deposit/withdraw request modals and transaction history. Added settings screen to save withdrawal details via backend."
+        - working: true
+          agent: "testing"
+          comment: "Mobile UI testing completed successfully on iPhone 12/13 (390x844) and Galaxy S21 (360x800). Wallet page loads correctly with balance card, ADD MONEY and WITHDRAW buttons functional. Deposit modal shows proper error message when UPI not configured. Settings page working - UPI toggle, form fields, and save functionality all operational. Cyberpunk theme applied correctly with proper gradients, blur effects, and neon colors."
 
   - task: "Cyberpunk UI - Admin Panel"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/app/77786/*"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Redesigned admin login, dashboard, control, games, results, and transactions screens with cyberpunk theme. Added UPI config and new admin approval flow UI."
+        - working: true
+          agent: "testing"
+          comment: "Admin panel fully functional on mobile. Admin login at /77786 working with credentials (00786/Thala@567890). Dashboard displays stats correctly (Total Users: 5, Today's Bets: 1, Today's Amount: ₹11, Pending Deposits: 0, Pending Withdrawals: 0). All admin pages accessible: Dashboard, Transactions, Control, Games, Results. Cyberpunk theme consistently applied across all admin screens with proper mobile responsiveness."
 
   - task: "Cyberpunk UI - My Bets, Results, Help"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/app/my-bets.tsx, /app/frontend/app/results.tsx, /app/frontend/app/help.tsx"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Applied cyberpunk styling and updated FAQ content for wallet/withdrawal policies."
+        - working: true
+          agent: "testing"
+          comment: "All screens load correctly with cyberpunk theme. My Bets page shows proper empty state with ticket icon and 'No bets placed yet' message. Results page displays empty state with calendar icon and 'No results declared yet'. Help page fully functional with FAQ sections, proper cyberpunk styling, blur effects, and comprehensive content about betting, wallet operations, and withdrawal policies. No layout issues detected on mobile viewports."
 
   - task: "Custom Fonts Integration"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/hooks/useFonts.ts"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Custom fonts Orbitron, Rajdhani, Work Sans configured for cyberpunk UI."
+        - working: true
+          agent: "testing"
+          comment: "Custom fonts loading and displaying correctly across all screens. Orbitron-Bold used for titles and headings, Rajdhani for labels and secondary text, creating consistent cyberpunk aesthetic. Font rendering working properly on both iPhone 12/13 and Galaxy S21 viewports."
 
 metadata:
   created_by: "main_agent"
@@ -293,12 +305,7 @@ metadata:
   run_ui: true
 
 test_plan:
-  current_focus:
-    - "Wallet Operations (Balance, Add Money, Transactions)"
-    - "Admin Operations (Stats, Deposits, Withdrawals)"
-    - "Cyberpunk UI - Wallet & Settings"
-    - "Cyberpunk UI - Admin Panel"
-    - "Cyberpunk UI - My Bets, Results, Help"
+  current_focus: []
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -310,3 +317,5 @@ agent_communication:
       message: "Implemented wallet/settings integration, added save-withdrawal-details endpoint, refreshed admin wallet approvals/UPI config, and applied cyberpunk theme to admin + remaining user screens. Ready for backend + frontend testing."
     - agent: "testing"
       message: "New wallet deposit/withdrawal flow tested successfully per review request. Complete flow tested: User auth (mobile 1234567890, OTP 123456, MPIN 123123) → wallet balance → deposit request (₹500, UTR TESTUTR123) → admin approval → balance verification → save withdrawal details (UPI testuser@paytm) → withdrawal request (₹300 with 3% fee) → admin approval → final balance verification. All 21 test cases passed. Fixed ObjectId serialization issue in transactions endpoint. Backend APIs fully functional."
+    - agent: "testing"
+      message: "Mobile UI testing completed successfully on iPhone 12/13 (390x844) and Galaxy S21 (360x800) viewports. All cyberpunk UI components working: 1) User login flow functional (mobile 1234567890, OTP 123456, MPIN 123123). 2) Wallet: balance card displays, deposit modal shows UPI error when not configured, withdraw functionality accessible. 3) Settings: UPI toggle working, save details functional, success alerts displayed. 4) My Bets, Results, Help screens load with proper cyberpunk theme and no layout issues. 5) Admin login successful at /77786 (00786/Thala@567890). 6) Admin dashboard shows correct stats, all admin pages (Transactions, Control, Games, Results) accessible with cyberpunk styling. No critical UI errors or console logs detected. Mobile responsiveness excellent across both test viewports."
