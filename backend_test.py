@@ -559,69 +559,34 @@ class BackendTester:
         
         return True
     
-    def run_complete_test_suite(self):
-        """Run the complete test suite as specified in the review request"""
-        print("🚀 Starting Backend API Test Suite for TRIPLE WIN Cyberpunk Mobile App")
+    def run_comprehensive_review_tests(self):
+        """Run comprehensive tests as specified in the review request"""
+        print("🚀 Starting Comprehensive Backend API Tests for TRIPLE WIN Lottery App")
         print(f"🌐 Testing against: {BASE_URL}")
+        print("📋 Testing all APIs specified in the review request:")
+        print("   - Backend API Connectivity Tests (14 endpoints)")
+        print("   - Admin API Tests")
+        print("   - Public API Tests")
         print("=" * 80)
         
-        # Step 1: User Authentication
-        if not self.test_user_authentication():
-            print("❌ User authentication failed. Stopping tests.")
-            return False
+        # Test all backend APIs from review request
+        if not self.test_comprehensive_backend_apis():
+            print("❌ Backend API tests failed.")
         
-        # Step 2: Get initial wallet balance
-        initial_balance = self.test_wallet_balance()
-        if initial_balance is None:
-            print("❌ Could not get wallet balance. Stopping tests.")
-            return False
+        # Test public APIs
+        self.test_public_apis_from_review()
         
-        # Step 3: Create deposit request
-        if not self.test_deposit_request():
-            print("❌ Deposit request failed. Stopping tests.")
-            return False
+        # Test admin APIs
+        if not self.test_admin_apis_from_review():
+            print("❌ Admin API tests failed.")
         
-        # Step 4: Admin authentication
-        if not self.test_admin_authentication():
-            print("❌ Admin authentication failed. Stopping tests.")
-            return False
+        # Print summary
+        self.print_summary()
         
-        # Step 5: Admin approve deposit
-        if not self.test_admin_deposit_approval():
-            print("❌ Admin deposit approval failed. Stopping tests.")
-            return False
-        
-        # Step 6: Verify wallet after deposit
-        if not self.test_wallet_after_deposit():
-            print("❌ Wallet verification after deposit failed. Stopping tests.")
-            return False
-        
-        # Step 7: Save withdrawal details
-        if not self.test_save_withdrawal_details():
-            print("❌ Save withdrawal details failed. Stopping tests.")
-            return False
-        
-        # Step 8: Create withdrawal request
-        if not self.test_withdrawal_request():
-            print("❌ Withdrawal request failed. Stopping tests.")
-            return False
-        
-        # Step 9: Admin approve withdrawal
-        if not self.test_admin_withdrawal_approval():
-            print("❌ Admin withdrawal approval failed. Stopping tests.")
-            return False
-        
-        # Step 10: Verify wallet after withdrawal
-        if not self.test_wallet_after_withdrawal():
-            print("❌ Wallet verification after withdrawal failed. Stopping tests.")
-            return False
-        
-        # Step 11: Check admin stats
-        if not self.test_admin_stats():
-            print("❌ Admin stats check failed.")
-            return False
-        
-        return True
+        # Return success status
+        passed = sum(1 for result in self.test_results if result['success'])
+        total = len(self.test_results)
+        return passed == total
     
     def print_summary(self):
         """Print test summary"""
