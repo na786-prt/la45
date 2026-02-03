@@ -1,0 +1,397 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  Modal,
+  Switch,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import api from '../../utils/api';
+
+export default function AdminGamesScreen() {
+  const router = useRouter();
+  const [games, setGames] = useState<any[]>([]);
+  const [showModal, setShowModal] = useState(false);
+  const [editingGame, setEditingGame] = useState<any>(null);
+  const [name, setName] = useState('');
+  const [resultTime, setResultTime] = useState('');
+  const [cutoffMinutes, setCutoffMinutes] = useState('3');
+  const [isActive, setIsActive] = useState(true);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    loadGames();
+  }, []);
+
+  const loadGames = async () => {
+    try {
+      const response = await api.get('/admin/games');
+      setGames(response.data);
+    } catch (error) {
+      console.error('Failed to load games:', error);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!name || !resultTime || !cutoffMinutes) {
+      Alert.alert('Error', 'Please fill all fields');
+      return;
+    }
+
+    // Validate time format HH:MM
+    const timeRegex = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
+    if (!timeRegex.test(resultTime)) {
+      Alert.alert('Error', 'Invalid time format. Use HH:MM (e.g., 13:00)');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (editingGame) {
+        // Update game
+        await api.put(`/admin/games/${editingGame._id}`, {
+          name,
+          result_time: resultTime,
+          cutoff_minutes_before: parseInt(cutoffMinutes),
+          is_active: isActive,
+        });
+        Alert.alert('Success', 'Game updated successfully');
+      } else {
+        // Create game
+        await api.post('/admin/games', {
+          name,
+          result_time: resultTime,
+          cutoff_minutes_before: parseInt(cutoffMinutes),
+        });
+        Alert.alert('Success', 'Game created successfully');
+      }
+      
+      setShowModal(false);
+      resetForm();
+      loadGames();
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to save game');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = (game: any) => {
+    Alert.alert(
+      'Delete Game',
+      `Are you sure you want to delete ${game.name}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/admin/games/${game._id}`);
+              Alert.alert('Success', 'Game deleted');
+              loadGames();
+            } catch (error: any) {
+              Alert.alert('Error', 'Failed to delete game');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const resetForm = () => {
+    setEditingGame(null);
+    setName('');
+    setResultTime('');
+    setCutoffMinutes('3');
+    setIsActive(true);
+  };
+
+  const openEditModal = (game: any) => {
+    setEditingGame(game);
+    setName(game.name);
+    setResultTime(game.result_time);
+    setCutoffMinutes(game.cutoff_minutes_before.toString());
+    setIsActive(game.is_active);
+    setShowModal(true);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color="#fff" />
+        </TouchableOpacity>
+        <Text style={styles.title}>Manage Games</Text>
+        <TouchableOpacity onPress={() => {
+          resetForm();
+          setShowModal(true);
+        }}>
+          <Ionicons name="add-circle" size={28} color="#8B5CF6" />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView>
+        {games.map((game) => (
+          <View key={game._id} style={styles.gameCard}>
+            <View style={styles.gameHeader}>
+              <View style={styles.gameInfo}>
+                <Text style={styles.gameName}>{game.name}</Text>
+                <Text style={styles.gameDetail}>Result: {game.result_time}</Text>
+                <Text style={styles.gameDetail}>Cutoff: {game.cutoff_minutes_before} min before</Text>
+              </View>
+              <View style={[styles.statusBadge, game.is_active ? styles.statusActive : styles.statusInactive]}>
+                <Text style={styles.statusText}>{game.is_active ? 'ACTIVE' : 'INACTIVE'}</Text>
+              </View>
+            </View>
+            <View style={styles.gameActions}>
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={() => openEditModal(game)}
+              >
+                <Ionicons name="create" size={18} color="#8B5CF6" />
+                <Text style={styles.actionButtonText}>Edit</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.actionButton, styles.deleteButton]}
+                onPress={() => handleDelete(game)}
+              >
+                <Ionicons name="trash" size={18} color="#EF4444" />
+                <Text style={[styles.actionButtonText, styles.deleteButtonText]}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+
+      <Modal visible={showModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{editingGame ? 'Edit Game' : 'Add New Game'}</Text>
+              <TouchableOpacity onPress={() => {
+                setShowModal(false);
+                resetForm();
+              }}>
+                <Ionicons name="close" size={28} color="#fff" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.modalBody}>
+              <Text style={styles.label}>Game Name</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g., Dear-1, Kerala-3"
+                placeholderTextColor="#666"
+                value={name}
+                onChangeText={setName}
+              />
+
+              <Text style={styles.label}>Result Time (HH:MM)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g., 13:00, 15:00"
+                placeholderTextColor="#666"
+                value={resultTime}
+                onChangeText={setResultTime}
+              />
+
+              <Text style={styles.label}>Cutoff Minutes Before Result</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g., 3"
+                placeholderTextColor="#666"
+                value={cutoffMinutes}
+                onChangeText={setCutoffMinutes}
+                keyboardType="number-pad"
+              />
+
+              {editingGame && (
+                <View style={styles.switchRow}>
+                  <Text style={styles.label}>Active</Text>
+                  <Switch
+                    value={isActive}
+                    onValueChange={setIsActive}
+                    trackColor={{ false: '#333', true: '#8B5CF6' }}
+                    thumbColor={isActive ? '#fff' : '#999'}
+                  />
+                </View>
+              )}
+
+              <TouchableOpacity
+                style={[styles.saveButton, loading && styles.saveButtonDisabled]}
+                onPress={handleSave}
+                disabled={loading}
+              >
+                <Text style={styles.saveButtonText}>{loading ? 'Saving...' : 'Save Game'}</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0a0a0a',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  gameCard: {
+    backgroundColor: '#1a1a1a',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 16,
+    borderRadius: 12,
+  },
+  gameHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  gameInfo: {
+    flex: 1,
+  },
+  gameName: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 4,
+  },
+  gameDetail: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 2,
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  statusActive: {
+    backgroundColor: '#10B981',
+  },
+  statusInactive: {
+    backgroundColor: '#999',
+  },
+  statusText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  gameActions: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#333',
+  },
+  actionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#8B5CF6',
+    gap: 6,
+  },
+  deleteButton: {
+    borderColor: '#EF4444',
+  },
+  actionButtonText: {
+    color: '#8B5CF6',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  deleteButtonText: {
+    color: '#EF4444',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#1a1a1a',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#333',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  modalBody: {
+    padding: 16,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#fff',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  input: {
+    backgroundColor: '#0a0a0a',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#333',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: '#fff',
+  },
+  switchRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  saveButton: {
+    backgroundColor: '#8B5CF6',
+    paddingVertical: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  saveButtonDisabled: {
+    opacity: 0.5,
+  },
+  saveButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+});
