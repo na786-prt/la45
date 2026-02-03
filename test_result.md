@@ -308,3 +308,5 @@ agent_communication:
       message: "Comprehensive backend API testing completed successfully. All 11 backend tasks tested and working correctly. Complete business flow from user registration to betting and result settlement verified. All edge cases and validation logic tested. System ready for production use."
     - agent: "main"
       message: "Implemented wallet/settings integration, added save-withdrawal-details endpoint, refreshed admin wallet approvals/UPI config, and applied cyberpunk theme to admin + remaining user screens. Ready for backend + frontend testing."
+    - agent: "testing"
+      message: "New wallet deposit/withdrawal flow tested successfully per review request. Complete flow tested: User auth (mobile 1234567890, OTP 123456, MPIN 123123) → wallet balance → deposit request (₹500, UTR TESTUTR123) → admin approval → balance verification → save withdrawal details (UPI testuser@paytm) → withdrawal request (₹300 with 3% fee) → admin approval → final balance verification. All 21 test cases passed. Fixed ObjectId serialization issue in transactions endpoint. Backend APIs fully functional."
