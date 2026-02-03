@@ -82,13 +82,15 @@ export default function AuthScreen() {
     setLoading(true);
     try {
       const response = await api.post('/auth/verify-otp', { mobile, otp });
-      if (response.data.access_token) {
-        setSession(mobile, response.data.access_token);
+      if (response.data.success) {
+        // OTP verified successfully, move to next step
         if (response.data.has_mpin) {
           setStep('login-mpin');
         } else {
           setStep('create-mpin');
         }
+      } else {
+        Alert.alert('Error', response.data.message || 'Invalid OTP');
       }
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to verify OTP');
