@@ -391,11 +391,11 @@ export default function HomeScreen() {
         {/* Cyberpunk Bottom Nav */}
         <BlurView intensity={30} tint="dark" style={styles.bottomNav}>
           <LinearGradient
-            colors={['rgba(157, 0, 255, 0.2)', 'transparent']}
+            colors={['rgba(212, 175, 55, 0.2)', 'transparent']}
             style={styles.bottomNavGradient}
           >
             <TouchableOpacity style={styles.navItem} onPress={() => {}}>
-              <Ionicons name="home-outline" size={24} color="#FF006E" />
+              <Ionicons name="home-outline" size={24} color="#FFD700" />
               <Text style={[styles.navTextActive, fontsLoaded && { fontFamily: 'Orbitron' }]}>
                 HOME
               </Text>
