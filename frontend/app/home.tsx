@@ -432,7 +432,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0E27',
+    backgroundColor: '#000000',
   },
   safeArea: {
     flex: 1,
@@ -446,9 +446,9 @@ const styles = StyleSheet.create({
   maintenanceTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#00F5FF',
+    color: '#FFD700',
     marginTop: 16,
-    textShadowColor: '#00F5FF',
+    textShadowColor: '#FFD700',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 10,
   },
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
+    borderBottomColor: 'rgba(212, 175, 55, 0.3)',
   },
   menuButton: {
     padding: 8,
@@ -473,9 +473,9 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#FF006E',
+    color: '#FFD700',
     letterSpacing: 3,
-    textShadowColor: '#FF006E',
+    textShadowColor: '#FFD700',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 15,
   },
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   addButtonText: {
-    color: '#fff',
+    color: '#000',
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 245, 255, 0.3)',
+    borderColor: 'rgba(255, 215, 0, 0.4)',
   },
   balanceGradient: {
     padding: 20,
@@ -515,15 +515,15 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     fontSize: 11,
-    color: '#00F5FF',
+    color: '#D4AF37',
     marginBottom: 8,
     letterSpacing: 2,
   },
   balanceAmount: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#00F5FF',
-    textShadowColor: '#00F5FF',
+    color: '#FFD700',
+    textShadowColor: '#FFD700',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 10,
   },
@@ -533,9 +533,9 @@ const styles = StyleSheet.create({
   hexagon: {
     width: 50,
     height: 50,
-    backgroundColor: 'rgba(157, 0, 255, 0.3)',
+    backgroundColor: 'rgba(212, 175, 55, 0.3)',
     borderWidth: 2,
-    borderColor: '#9D00FF',
+    borderColor: '#D4AF37',
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
   },
   hexagonText: {
     fontSize: 20,
-    color: '#9D00FF',
+    color: '#FFD700',
     transform: [{ rotate: '-45deg' }],
   },
   quickActionsRow: {
@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 245, 255, 0.25)',
+    borderColor: 'rgba(255, 215, 0, 0.25)',
   },
   quickActionGradient: {
     paddingVertical: 10,
@@ -570,7 +570,7 @@ const styles = StyleSheet.create({
   },
   quickActionText: {
     fontSize: 10,
-    color: '#fff',
+    color: '#FFFDD0',
     letterSpacing: 1,
   },
   scrollView: {
@@ -584,13 +584,13 @@ const styles = StyleSheet.create({
   missionsTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#FF006E',
+    color: '#FFD700',
     letterSpacing: 2,
     marginBottom: 8,
   },
   scanLine: {
     height: 1,
-    backgroundColor: '#FF006E',
+    backgroundColor: '#D4AF37',
     opacity: 0.3,
   },
   missionCard: {
@@ -603,7 +603,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.5)',
+    borderColor: 'rgba(212, 175, 55, 0.5)',
   },
   missionGradient: {
     padding: 16,
@@ -620,14 +620,14 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: '#666',
+    borderColor: '#555',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
   missionIconActive: {
-    borderColor: '#FF006E',
-    shadowColor: '#FF006E',
+    borderColor: '#FFD700',
+    shadowColor: '#FFD700',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.8,
     shadowRadius: 10,
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
   missionIconText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#00F5FF',
+    color: '#FFD700',
   },
   missionMain: {
     flex: 1,
@@ -643,13 +643,13 @@ const styles = StyleSheet.create({
   missionName: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#FF006E',
+    color: '#FFD700',
     marginBottom: 4,
     letterSpacing: 1,
   },
   missionTime: {
     fontSize: 12,
-    color: '#00F5FF',
+    color: '#D4AF37',
     marginBottom: 4,
   },
   countdownContainer: {
@@ -661,9 +661,9 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#00F5FF',
+    backgroundColor: '#50C878',
     marginRight: 8,
-    shadowColor: '#00F5FF',
+    shadowColor: '#50C878',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 1,
     shadowRadius: 5,
@@ -671,12 +671,12 @@ const styles = StyleSheet.create({
   countdownTime: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#00F5FF',
+    color: '#50C878',
     letterSpacing: 1,
   },
   cutoffText: {
     fontSize: 11,
-    color: '#FF006E',
+    color: '#E0115F',
     marginTop: 4,
   },
   missionRight: {
@@ -689,26 +689,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   statusOpen: {
-    backgroundColor: 'rgba(0, 245, 255, 0.1)',
-    borderColor: '#00F5FF',
-    shadowColor: '#00F5FF',
+    backgroundColor: 'rgba(80, 200, 120, 0.1)',
+    borderColor: '#50C878',
+    shadowColor: '#50C878',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
     shadowRadius: 8,
   },
   statusClosed: {
     backgroundColor: 'rgba(100, 100, 100, 0.1)',
-    borderColor: '#666',
+    borderColor: '#555',
   },
   statusText: {
     fontSize: 10,
     fontWeight: 'bold',
-    color: '#00F5FF',
+    color: '#50C878',
     letterSpacing: 1,
   },
   bottomNav: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(157, 0, 255, 0.3)',
+    borderTopColor: 'rgba(212, 175, 55, 0.3)',
     paddingBottom: 8,
     paddingTop: 8,
   },
@@ -729,7 +729,7 @@ const styles = StyleSheet.create({
   },
   navTextActive: {
     fontSize: 9,
-    color: '#FF006E',
+    color: '#FFD700',
     marginTop: 4,
     letterSpacing: 1,
   },
@@ -738,8 +738,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: 30,
     height: 2,
-    backgroundColor: '#FF006E',
-    shadowColor: '#FF006E',
+    backgroundColor: '#FFD700',
+    shadowColor: '#FFD700',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 1,
     shadowRadius: 5,
