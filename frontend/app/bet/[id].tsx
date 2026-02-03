@@ -199,13 +199,20 @@ export default function BetScreen() {
     position: string,
     color: string
   ) => (
-    <View style={styles.betRow}>
-      <View style={[styles.positionBadge, { backgroundColor: color }]}>
-        <Text style={styles.positionText}>{label}</Text>
+    <View style={styles.betCard}>
+      {/* Badge and Label */}
+      <View style={styles.betCardHeader}>
+        <View style={[styles.positionBadge, { backgroundColor: color }]}>
+          <Text style={styles.positionText}>{label}</Text>
+        </View>
+        <Text style={styles.betTypeLabel}>
+          {betType === 'single' ? '₹11 → ₹100' : betType === 'double' ? '₹12 → ₹1K' : '₹22 → ₹10K'}
+        </Text>
       </View>
-      
+
+      {/* Big Number Input */}
       <TextInput
-        style={styles.numberInput}
+        style={styles.numberInputLarge}
         value={value}
         onChangeText={(text) => {
           const cleaned = text.replace(/[^0-9]/g, '');
@@ -215,60 +222,67 @@ export default function BetScreen() {
         }}
         keyboardType="number-pad"
         maxLength={maxDigits}
-        placeholder={'-'.repeat(maxDigits)}
+        placeholder={'Tap to enter ' + '-'.repeat(maxDigits)}
         placeholderTextColor="#666"
       />
 
-      <View style={styles.qtyControl}>
+      {/* Quantity and Add Button Row */}
+      <View style={styles.betCardFooter}>
+        <View style={styles.qtySection}>
+          <Text style={styles.qtyLabel}>Qty:</Text>
+          <View style={styles.qtyControlLarge}>
+            <TouchableOpacity
+              style={styles.qtyButtonLarge}
+              onPress={() => {
+                if (quantity > 0) setQuantity(quantity - 1);
+              }}
+            >
+              <Ionicons name="remove" size={20} color="#fff" />
+            </TouchableOpacity>
+            
+            <TextInput
+              style={styles.qtyInputLarge}
+              value={quantity === 0 ? '' : quantity.toString()}
+              onChangeText={(text) => {
+                const num = parseInt(text.replace(/[^0-9]/g, '')) || 0;
+                if (num >= 0 && num <= 100) {
+                  setQuantity(num);
+                }
+              }}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder="0"
+              placeholderTextColor="#666"
+            />
+            
+            <TouchableOpacity
+              style={styles.qtyButtonLarge}
+              onPress={() => {
+                if (quantity < 100) setQuantity(quantity + 1);
+              }}
+            >
+              <Ionicons name="add" size={20} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
         <TouchableOpacity
-          style={styles.qtyButton}
+          style={[styles.addButtonLarge, quantity === 0 && styles.addButtonDisabled]}
           onPress={() => {
-            if (quantity > 0) setQuantity(quantity - 1);
-          }}
-        >
-          <Ionicons name="remove" size={16} color="#fff" />
-        </TouchableOpacity>
-        
-        <TextInput
-          style={styles.qtyInput}
-          value={quantity === 0 ? '' : quantity.toString()}
-          onChangeText={(text) => {
-            const num = parseInt(text.replace(/[^0-9]/g, '')) || 0;
-            if (num >= 0 && num <= 100) {
-              setQuantity(num);
+            if (quantity === 0) {
+              Alert.alert('Select Quantity', 'Please select quantity first');
+              return;
             }
+            addToCart(position, betType, value, quantity);
+            setValue('');
+            setQuantity(0);
           }}
-          keyboardType="number-pad"
-          maxLength={3}
-          placeholder="0"
-          placeholderTextColor="#666"
-        />
-        
-        <TouchableOpacity
-          style={styles.qtyButton}
-          onPress={() => {
-            if (quantity < 100) setQuantity(quantity + 1);
-          }}
+          disabled={quantity === 0}
         >
-          <Ionicons name="add" size={16} color="#fff" />
+          <Ionicons name="add-circle" size={20} color="#fff" />
+          <Text style={styles.addButtonTextLarge}>Add to Cart</Text>
         </TouchableOpacity>
       </View>
-
-      <TouchableOpacity
-        style={[styles.addButton, quantity === 0 && styles.addButtonDisabled]}
-        onPress={() => {
-          if (quantity === 0) {
-            Alert.alert('Error', 'Please select quantity');
-            return;
-          }
-          addToCart(position, betType, value, quantity);
-          setValue('');
-          setQuantity(0);
-        }}
-        disabled={quantity === 0}
-      >
-        <Text style={styles.addButtonText}>Add</Text>
-      </TouchableOpacity>
     </View>
   );
 
