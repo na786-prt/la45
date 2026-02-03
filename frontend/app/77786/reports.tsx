@@ -899,4 +899,49 @@ const styles = StyleSheet.create({
     color: '#D4AF37',
     fontWeight: '600',
   },
+  
+  // Table styles
+  tableContainer: {
+    marginTop: 8,
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255, 215, 0, 0.15)',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.3)',
+  },
+  tableHeaderText: {
+    fontSize: 10,
+    color: '#FFD700',
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  tableRow: {
+    flexDirection: 'row',
+    padding: 12,
+    marginBottom: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.2)',
+  },
+  tableCell: {
+    fontSize: 11,
+    color: '#CCCCCC',
+  },
+  tableSummary: {
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  tableSummaryText: {
+    fontSize: 12,
+    color: '#D4AF37',
+    fontWeight: '600',
+  },
 });
