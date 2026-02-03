@@ -103,20 +103,6 @@ export default function BetScreen() {
     setTimeRemaining(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
   };
 
-  const adjustQuantity = (position: string, delta: number) => {
-    const adjust = (current: number) => Math.max(1, Math.min(100, current + delta));
-    
-    switch (position) {
-      case 'singleA': setQtySingleA(adjust(qtySingleA)); break;
-      case 'singleB': setQtySingleB(adjust(qtySingleB)); break;
-      case 'singleC': setQtySingleC(adjust(qtySingleC)); break;
-      case 'doubleAB': setQtyDoubleAB(adjust(qtyDoubleAB)); break;
-      case 'doubleBC': setQtyDoubleBC(adjust(qtyDoubleBC)); break;
-      case 'doubleAC': setQtyDoubleAC(adjust(qtyDoubleAC)); break;
-      case 'tripleABC': setQtyTripleABC(adjust(qtyTripleABC)); break;
-    }
-  };
-
   const addToCart = (position: string, betType: 'single' | 'double' | 'triple', numbers: string, quantity: number) => {
     if (!numbers) {
       Alert.alert('Error', 'Please enter numbers');
