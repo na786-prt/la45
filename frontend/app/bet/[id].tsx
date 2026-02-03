@@ -452,8 +452,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 2,
     borderColor: '#8B5CF6',
-  },
-  numberInputText: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#FFD700',
