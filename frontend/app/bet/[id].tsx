@@ -281,6 +281,7 @@ export default function BetScreen() {
   };
 
   const totalCartAmount = cart.reduce((sum, item) => sum + item.totalAmount, 0);
+  const totalPotentialWin = cart.reduce((sum, item) => sum + item.potentialWin, 0);
 
   const renderBetRow = (
     label: string,
