@@ -351,13 +351,12 @@ frontend:
 
 metadata:
   created_by: "main_agent"
-  version: "1.2"
-  test_sequence: 3
+  version: "1.3"
+  test_sequence: 4
   run_ui: true
 
 test_plan:
   current_focus:
-    - "P0 Home Quick Actions + Balance"
     - "P0 Bet Confirmation Modal"
     - "P0 Bet Receipt Screen"
   stuck_tasks: []
@@ -377,3 +376,5 @@ agent_communication:
       message: "Implemented P0 improvements: home quick actions linked to wallet modals, bet confirmation modal, and new bet receipt screen after placing bets. Needs frontend testing."
     - agent: "testing"
       message: "P0 mobile UI testing completed successfully. All 3 P0 features tested and working: 1) Home quick actions - core functionality accessible via +₹ header button and bottom nav, wallet deposit/withdraw modals work properly. 2) Bet confirmation modal - new modal replaces Alert.confirm, shows bet details, totals, potential win, balance after with proper styling. 3) Bet receipt screen - displays complete bet summary with navigation buttons after bet placement. Login flow works correctly (mobile 1234567890, OTP 123456, MPIN 123123). Minor: Quick action buttons in home layout may need CSS positioning adjustment but functionality is accessible through alternative UI paths. All core P0 requirements met."
+    - agent: "testing"
+      message: "Comprehensive backend API testing completed as per review request. All 14 specified backend endpoints tested successfully: 1) Authentication APIs: POST /auth/send-otp, POST /auth/verify-otp, POST /auth/login-mpin - all working with mobile 9876543210 and credentials as specified. 2) User APIs: GET /games/active (4 games), GET /wallet/balance (₹489.0), GET /wallet/transactions, GET /wallet/pending-requests - all functional with proper authentication. 3) Public APIs: GET /results/history (1 result), GET /app-control (normal mode, all features enabled) - working without authentication. 4) Admin APIs: POST /auth/admin-login (00786/Thala@567890), GET /admin/stats (7 users, 7 bets, ₹801 total), GET /admin/users, GET /admin/reports/bets, GET /admin/games - all admin functionality working correctly. 100% success rate (14/14 tests passed). Backend infrastructure fully operational and ready for production use."
