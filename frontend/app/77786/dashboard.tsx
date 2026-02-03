@@ -105,13 +105,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/results')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="trophy" size={22} color="#00F5FF" />
+              <Ionicons name="trophy" size={22} color="#FFD700" />
             </View>
             <View style={styles.actionContent}>
               <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Enter Results</Text>
               <Text style={styles.actionDesc}>Declare lottery results</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
+            <Ionicons name="chevron-forward" size={20} color="#FFD700" />
           </TouchableOpacity>
 
           <TouchableOpacity
