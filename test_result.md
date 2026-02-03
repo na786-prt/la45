@@ -173,11 +173,11 @@ backend:
 
   - task: "Admin Operations (Stats, Deposits, Withdrawals)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: true
           agent: "testing"
@@ -185,6 +185,9 @@ backend:
         - working: "NA"
           agent: "main"
           comment: "Admin stats updated to count new deposit/withdrawal request collections; admin wallet approvals now use /admin/deposit-requests and /admin/withdrawal-requests. Needs retesting."
+        - working: true
+          agent: "testing"
+          comment: "Complete admin operations tested successfully. Admin can view and approve/reject deposit requests via /admin/deposit-requests and /admin/deposit-approve. Admin can view and approve/reject withdrawal requests via /admin/withdrawal-requests and /admin/withdrawal-approve. Admin stats correctly show pending counts. All admin wallet management flows working correctly."
 
   - task: "Result Entry and Bet Settlement"
     implemented: true
