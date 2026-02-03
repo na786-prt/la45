@@ -8,7 +8,7 @@ import requests
 import json
 from datetime import datetime
 
-BASE_URL = "https://neonlotto.preview.emergentagent.com/api"
+BASE_URL = "https://neon-lottery.preview.emergentagent.com/api"
 
 def log(message, status="INFO"):
     timestamp = datetime.now().strftime("%H:%M:%S")

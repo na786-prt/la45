@@ -10,7 +10,7 @@ import time
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://neonlotto.preview.emergentagent.com/api"
+BASE_URL = "https://neon-lottery.preview.emergentagent.com/api"
 TEST_MOBILE = "1234567890"
 TEST_OTP = "123456"
 TEST_MPIN = "123123"
