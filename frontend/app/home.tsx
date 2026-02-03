@@ -27,11 +27,20 @@ interface Game {
 export default function HomeScreen() {
   const router = useRouter();
   const { isAdmin, clearSession } = useAuthStore();
+  const fontsLoaded = useCustomFonts();
   const [games, setGames] = useState<Game[]>([]);
   const [balance, setBalance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [appControl, setAppControl] = useState<any>(null);
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
+
+  if (!fontsLoaded) {
+    return (
+      <View style={styles.container}>
+        <Text style={{ color: '#DAA520', fontSize: 18 }}>Loading...</Text>
+      </View>
+    );
+  }
 
   useEffect(() => {
     loadData();
