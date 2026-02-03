@@ -643,6 +643,73 @@ export default function AdminReportsScreen() {
                 </View>
               )}
             </View>
+
+            {/* Detailed Bets Table */}
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                /// DETAILED BETS LIST
+              </Text>
+              
+              {reports.bets && reports.bets.length > 0 ? (
+                <View style={styles.tableContainer}>
+                  {/* Table Header */}
+                  <View style={styles.tableHeader}>
+                    <Text style={[styles.tableHeaderText, { flex: 1.2 }]}>USER</Text>
+                    <Text style={[styles.tableHeaderText, { flex: 1.5 }]}>DATE/TIME</Text>
+                    <Text style={[styles.tableHeaderText, { flex: 1.5 }]}>LOTTERY</Text>
+                    <Text style={[styles.tableHeaderText, { flex: 1 }]}>TYPE</Text>
+                    <Text style={[styles.tableHeaderText, { flex: 1 }]}>NUMBERS</Text>
+                    <Text style={[styles.tableHeaderText, { flex: 0.8 }]}>AMOUNT</Text>
+                    <Text style={[styles.tableHeaderText, { flex: 1 }]}>STATUS</Text>
+                    <Text style={[styles.tableHeaderText, { flex: 0.8 }]}>WIN</Text>
+                  </View>
+                  
+                  {/* Table Rows */}
+                  {reports.bets.map((bet: any, index: number) => (
+                    <BlurView key={bet._id || index} intensity={10} tint="dark" style={styles.tableRow}>
+                      <Text style={[styles.tableCell, { flex: 1.2 }]}>{bet.user_mobile || 'N/A'}</Text>
+                      <Text style={[styles.tableCell, { flex: 1.5 }]}>
+                        {bet.created_at ? new Date(bet.created_at).toLocaleString('en-IN', { 
+                          day: '2-digit', 
+                          month: '2-digit', 
+                          hour: '2-digit', 
+                          minute: '2-digit' 
+                        }) : 'N/A'}
+                      </Text>
+                      <Text style={[styles.tableCell, { flex: 1.5 }]}>{bet.lottery_name || 'N/A'}</Text>
+                      <Text style={[styles.tableCell, { flex: 1 }]}>{bet.bet_type || 'N/A'}</Text>
+                      <Text style={[styles.tableCell, { flex: 1, color: '#FFD700', fontWeight: 'bold' }]}>
+                        {bet.numbers || 'N/A'}
+                      </Text>
+                      <Text style={[styles.tableCell, { flex: 0.8 }]}>₹{bet.bet_amount || 0}</Text>
+                      <Text style={[
+                        styles.tableCell, 
+                        { flex: 1 },
+                        bet.status === 'pending' && { color: '#FFBF00' },
+                        (bet.status === 'win' || bet.status === 'partial_win') && { color: '#50C878' },
+                        bet.status === 'lost' && { color: '#E0115F' }
+                      ]}>
+                        {bet.status ? bet.status.toUpperCase() : 'N/A'}
+                      </Text>
+                      <Text style={[styles.tableCell, { flex: 0.8, color: '#50C878' }]}>
+                        {bet.win_amount > 0 ? `₹${bet.win_amount}` : '-'}
+                      </Text>
+                    </BlurView>
+                  ))}
+                  
+                  <View style={styles.tableSummary}>
+                    <Text style={styles.tableSummaryText}>
+                      Showing {reports.bets.length} bets (Total: {reports.total_bets})
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.emptyContainer}>
+                  <Ionicons name="receipt-outline" size={48} color="rgba(255, 215, 0, 0.3)" />
+                  <Text style={styles.emptyText}>No bets found for selected filters</Text>
+                </View>
+              )}
+            </View>
           </>
         )}
         
