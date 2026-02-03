@@ -36,19 +36,19 @@ export default function ResultsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <LinearGradient
-        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.header}
       >
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
+          <Ionicons name="arrow-back" size={24} color="#FFD700" />
         </TouchableOpacity>
         <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>RESULTS</Text>
         <View style={styles.placeholder} />
       </LinearGradient>
 
-      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00F5FF" />}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFD700" />}>
         {results.map((result) => (
           <BlurView key={result._id} intensity={14} tint="dark" style={styles.resultCard}>
             <View style={styles.resultHeader}>
@@ -56,7 +56,7 @@ export default function ResultsScreen() {
                 <Text style={[styles.lotteryName, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{result.lottery_name}</Text>
                 <Text style={styles.resultDate}>{new Date(result.entered_at).toLocaleDateString()}</Text>
               </View>
-              <Ionicons name="trophy" size={20} color="#00F5FF" />
+              <Ionicons name="trophy" size={20} color="#FFD700" />
             </View>
 
             <View style={styles.resultBody}>
@@ -92,7 +92,7 @@ export default function ResultsScreen() {
         ))}
         {results.length === 0 && (
           <View style={styles.emptyContainer}>
-            <Ionicons name="calendar-outline" size={56} color="rgba(0, 245, 255, 0.4)" />
+            <Ionicons name="calendar-outline" size={56} color="rgba(255, 215, 0, 0.4)" />
             <Text style={styles.emptyText}>No results declared yet</Text>
           </View>
         )}
@@ -104,7 +104,7 @@ export default function ResultsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0E27',
+    backgroundColor: '#000000',
   },
   header: {
     flexDirection: 'row',
@@ -112,12 +112,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
+    borderBottomColor: 'rgba(212, 175, 55, 0.3)',
   },
   backButton: { padding: 8 },
   title: {
     fontSize: 18,
-    color: '#FF006E',
+    color: '#FFD700',
     letterSpacing: 1.5,
   },
   placeholder: {
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.35)',
+    borderColor: 'rgba(212, 175, 55, 0.35)',
   },
   resultHeader: {
     flexDirection: 'row',
@@ -142,11 +142,11 @@ const styles = StyleSheet.create({
   },
   lotteryName: {
     fontSize: 16,
-    color: '#fff',
+    color: '#FFFDD0',
   },
   resultDate: {
     fontSize: 11,
-    color: '#999',
+    color: '#888',
     marginTop: 4,
   },
   resultBody: {
@@ -154,12 +154,12 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    color: '#00F5FF',
+    color: '#D4AF37',
     marginTop: 8,
   },
   officialNumber: {
     fontSize: 16,
-    color: '#00F5FF',
+    color: '#FFD700',
   },
   winningNumbersContainer: {
     flexDirection: 'row',
@@ -170,16 +170,16 @@ const styles = StyleSheet.create({
   digitBox: {
     width: 60,
     height: 60,
-    backgroundColor: 'rgba(0, 245, 255, 0.2)',
+    backgroundColor: 'rgba(255, 215, 0, 0.2)',
     borderWidth: 1,
-    borderColor: '#00F5FF',
+    borderColor: '#FFD700',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   digit: {
     fontSize: 32,
-    color: '#00F5FF',
+    color: '#FFD700',
   },
   payoutInfo: {
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -187,11 +187,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 0, 110, 0.3)',
+    borderColor: 'rgba(212, 175, 55, 0.3)',
   },
   payoutTitle: {
     fontSize: 12,
-    color: '#FF006E',
+    color: '#D4AF37',
     marginBottom: 8,
   },
   payoutRow: {
@@ -201,11 +201,11 @@ const styles = StyleSheet.create({
   },
   payoutLabel: {
     fontSize: 12,
-    color: '#999',
+    color: '#888',
   },
   payoutValue: {
     fontSize: 12,
-    color: '#00F5FF',
+    color: '#FFD700',
   },
   emptyContainer: {
     alignItems: 'center',

@@ -37,11 +37,11 @@ export default function MyBetsScreen() {
     switch (status) {
       case 'win':
       case 'partial_win':
-        return '#10B981';
+        return '#50C878';
       case 'loss':
-        return '#EF4444';
+        return '#E0115F';
       case 'pending':
-        return '#F59E0B';
+        return '#FFBF00';
       default:
         return '#999';
     }
@@ -64,19 +64,19 @@ export default function MyBetsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <LinearGradient
-        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.header}
       >
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
+          <Ionicons name="arrow-back" size={24} color="#FFD700" />
         </TouchableOpacity>
         <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>MY BETS</Text>
         <View style={styles.placeholder} />
       </LinearGradient>
 
-      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00F5FF" />}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFD700" />}>
         {bets.map((bet) => (
           <BlurView key={bet._id} intensity={14} tint="dark" style={styles.betCard}>
             <View style={styles.betHeader}>
@@ -121,7 +121,7 @@ export default function MyBetsScreen() {
         ))}
         {bets.length === 0 && (
           <View style={styles.emptyContainer}>
-            <Ionicons name="ticket-outline" size={56} color="rgba(0, 245, 255, 0.4)" />
+            <Ionicons name="ticket-outline" size={56} color="rgba(255, 215, 0, 0.4)" />
             <Text style={styles.emptyText}>No bets placed yet</Text>
           </View>
         )}
@@ -133,7 +133,7 @@ export default function MyBetsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0E27',
+    backgroundColor: '#000000',
   },
   header: {
     flexDirection: 'row',
@@ -141,12 +141,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
+    borderBottomColor: 'rgba(212, 175, 55, 0.3)',
   },
   backButton: { padding: 8 },
   title: {
     fontSize: 18,
-    color: '#FF006E',
+    color: '#FFD700',
     letterSpacing: 1.5,
   },
   placeholder: {
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.35)',
+    borderColor: 'rgba(212, 175, 55, 0.35)',
   },
   betHeader: {
     flexDirection: 'row',
@@ -171,11 +171,11 @@ const styles = StyleSheet.create({
   },
   lotteryName: {
     fontSize: 16,
-    color: '#fff',
+    color: '#FFFDD0',
   },
   betDate: {
     fontSize: 11,
-    color: '#999',
+    color: '#888',
     marginTop: 4,
   },
   statusBadge: {
@@ -201,20 +201,20 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 12,
-    color: '#999',
+    color: '#888',
   },
   detailValue: {
     fontSize: 13,
-    color: '#fff',
+    color: '#FFFDD0',
   },
   numbers: {
     fontSize: 18,
-    color: '#00F5FF',
+    color: '#FFD700',
     letterSpacing: 4,
   },
   resultNumbers: {
     fontSize: 18,
-    color: '#FF006E',
+    color: '#50C878',
     letterSpacing: 4,
   },
   winRow: {
@@ -228,11 +228,11 @@ const styles = StyleSheet.create({
   },
   winLabel: {
     fontSize: 14,
-    color: '#00F5FF',
+    color: '#50C878',
   },
   winAmount: {
     fontSize: 18,
-    color: '#00F5FF',
+    color: '#50C878',
   },
   emptyContainer: {
     alignItems: 'center',
