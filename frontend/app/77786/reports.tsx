@@ -138,7 +138,7 @@ export default function AdminReportsScreen() {
 
   const downloadPDF = async () => {
     setDownloading(true);
-    try {
+    try:
       // Generate PDF content as HTML
       let html = `
         <html>
@@ -146,12 +146,13 @@ export default function AdminReportsScreen() {
           <style>
             body { font-family: Arial; padding: 20px; background: #000; color: #FFD700; }
             h1 { color: #FFD700; text-align: center; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #FFD700; padding: 10px; text-align: left; }
-            th { background: #1a1a1a; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 11px; }
+            th, td { border: 1px solid #FFD700; padding: 8px; text-align: left; }
+            th { background: #1a1a1a; font-weight: bold; }
             .summary { margin-top: 30px; padding: 20px; background: #1a1a1a; border-radius: 10px; }
             .profit { color: #50C878; }
             .loss { color: #E0115F; }
+            h2 { color: #FFD700; margin-top: 30px; }
           </style>
         </head>
         <body>
@@ -193,6 +194,32 @@ export default function AdminReportsScreen() {
               <td>₹${reports?.bet_type_stats?.triple?.win?.toFixed(2) || 0}</td>
               <td>₹${reports?.bet_type_stats?.triple?.profit?.toFixed(2) || 0}</td>
             </tr>
+          </table>
+
+          <h2>Detailed Bets List</h2>
+          <table>
+            <tr>
+              <th>User Mobile</th>
+              <th>Date/Time</th>
+              <th>Lottery</th>
+              <th>Type</th>
+              <th>Numbers</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Win Amount</th>
+            </tr>
+            ${(reports?.bets || []).map((bet: any) => `
+              <tr>
+                <td>${bet.user_mobile || 'N/A'}</td>
+                <td>${bet.created_at ? new Date(bet.created_at).toLocaleString('en-IN') : 'N/A'}</td>
+                <td>${bet.lottery_name || 'N/A'}</td>
+                <td>${bet.bet_type || 'N/A'}</td>
+                <td style="font-weight:bold;">${bet.numbers || 'N/A'}</td>
+                <td>₹${bet.bet_amount || 0}</td>
+                <td>${bet.status ? bet.status.toUpperCase() : 'N/A'}</td>
+                <td>${bet.win_amount > 0 ? '₹' + bet.win_amount : '-'}</td>
+              </tr>
+            `).join('')}
           </table>
         </body>
         </html>
