@@ -1095,20 +1095,25 @@ async def get_bet_reports(
             lottery_stats[lottery_name]["lost"] += 1
         
         # Bet type breakdown
-        if bet_type in ['A', 'B', 'C']:
+        if bet_type == 'SINGLE':
             bet_type_stats["single"]["quantity"] += 1
             bet_type_stats["single"]["amount"] += bet_amount
             bet_type_stats["single"]["win"] += win_amount
-            bet_type_stats["single"]["types"][bet_type] = bet_type_stats["single"]["types"].get(bet_type, 0) + 1
-        elif bet_type in ['AB', 'BC', 'AC']:
+            # For single bets, categorize by number position (A=first digit, B=second, C=third)
+            numbers = bet.get('numbers', '')
+            if len(numbers) == 1:
+                bet_type_stats["single"]["types"]["C"] += 1  # Single digit is always last position (C)
+        elif bet_type == 'DOUBLE':
             bet_type_stats["double"]["quantity"] += 1
             bet_type_stats["double"]["amount"] += bet_amount
             bet_type_stats["double"]["win"] += win_amount
-            bet_type_stats["double"]["types"][bet_type] = bet_type_stats["double"]["types"].get(bet_type, 0) + 1
-        elif bet_type == 'ABC':
+            # For double bets, it's always last 2 digits (BC)
+            bet_type_stats["double"]["types"]["BC"] += 1
+        elif bet_type == 'TRIPLE':
             bet_type_stats["triple"]["quantity"] += 1
             bet_type_stats["triple"]["amount"] += bet_amount
             bet_type_stats["triple"]["win"] += win_amount
+            # For triple bets, it's always all 3 digits (ABC)
             bet_type_stats["triple"]["types"]["ABC"] += 1
         
         total_amount += bet_amount
