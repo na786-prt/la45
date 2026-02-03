@@ -237,6 +237,18 @@ backend:
           agent: "testing"
           comment: "All input validation working correctly. Invalid OTP, credentials, bet types, number formats, and unauthorized access properly handled with appropriate error responses."
 
+  - task: "Enhanced Admin Reports with Filters and Download"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Implemented enhanced admin reports API at /admin/reports/bets with user filtering, lottery filtering, date range filtering, and bet-type breakdown (Single A/B/C, Double AB/BC/AC, Triple ABC). Added CSV export at /admin/reports/export/csv. Backend restarted and ready for testing."
+
 frontend:
   - task: "Cyberpunk UI - Wallet & Settings"
     implemented: true
