@@ -161,13 +161,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/users')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="people" size={22} color="#00F5FF" />
+              <Ionicons name="people" size={22} color="#FFD700" />
             </View>
             <View style={styles.actionContent}>
               <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Manage Users</Text>
               <Text style={styles.actionDesc}>View users & edit balances</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
+            <Ionicons name="chevron-forward" size={20} color="#FFD700" />
           </TouchableOpacity>
 
           <TouchableOpacity
