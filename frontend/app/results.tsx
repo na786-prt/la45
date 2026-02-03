@@ -35,59 +35,64 @@ export default function ResultsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+      <LinearGradient
+        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.header}
+      >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
         </TouchableOpacity>
-        <Text style={styles.title}>Results</Text>
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>RESULTS</Text>
         <View style={styles.placeholder} />
-      </View>
+      </LinearGradient>
 
-      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8B5CF6" />}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00F5FF" />}>
         {results.map((result) => (
-          <View key={result._id} style={styles.resultCard}>
+          <BlurView key={result._id} intensity={14} tint="dark" style={styles.resultCard}>
             <View style={styles.resultHeader}>
               <View>
-                <Text style={styles.lotteryName}>{result.lottery_name}</Text>
+                <Text style={[styles.lotteryName, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{result.lottery_name}</Text>
                 <Text style={styles.resultDate}>{new Date(result.entered_at).toLocaleDateString()}</Text>
               </View>
-              <Ionicons name="trophy" size={24} color="#FFD700" />
+              <Ionicons name="trophy" size={20} color="#00F5FF" />
             </View>
 
             <View style={styles.resultBody}>
               <Text style={styles.label}>Official Number</Text>
-              <Text style={styles.officialNumber}>{result.official_number}</Text>
+              <Text style={[styles.officialNumber, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{result.official_number}</Text>
               
               <Text style={styles.label}>Last 3 Digits (Winning)</Text>
               <View style={styles.winningNumbersContainer}>
                 {result.last_3_digits.split('').map((digit: string, index: number) => (
                   <View key={index} style={styles.digitBox}>
-                    <Text style={styles.digit}>{digit}</Text>
+                    <Text style={[styles.digit, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{digit}</Text>
                   </View>
                 ))}
               </View>
 
               <View style={styles.payoutInfo}>
-                <Text style={styles.payoutTitle}>Winning Combinations:</Text>
+                <Text style={[styles.payoutTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Winning Combinations</Text>
                 <View style={styles.payoutRow}>
-                  <Text style={styles.payoutLabel}>ABC (Exact): </Text>
+                  <Text style={styles.payoutLabel}>ABC (Exact)</Text>
                   <Text style={styles.payoutValue}>₹10,000</Text>
                 </View>
                 <View style={styles.payoutRow}>
-                  <Text style={styles.payoutLabel}>BC (Last 2): </Text>
-                  <Text style={styles.payoutValue}>₹1,000 or ₹500</Text>
+                  <Text style={styles.payoutLabel}>BC (Last 2)</Text>
+                  <Text style={styles.payoutValue}>₹1,000 / ₹500</Text>
                 </View>
                 <View style={styles.payoutRow}>
-                  <Text style={styles.payoutLabel}>C (Last 1): </Text>
+                  <Text style={styles.payoutLabel}>C (Last 1)</Text>
                   <Text style={styles.payoutValue}>₹100</Text>
                 </View>
               </View>
             </View>
-          </View>
+          </BlurView>
         ))}
         {results.length === 0 && (
           <View style={styles.emptyContainer}>
-            <Ionicons name="calendar-outline" size={64} color="#666" />
+            <Ionicons name="calendar-outline" size={56} color="rgba(0, 245, 255, 0.4)" />
             <Text style={styles.emptyText}>No results declared yet</Text>
           </View>
         )}
