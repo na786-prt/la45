@@ -181,6 +181,7 @@ export default function BetScreen() {
                   lottery_id: id,
                   bet_type: item.betType,
                   numbers: item.numbers,
+                  quantity: item.quantity,
                 });
               }
               
@@ -198,6 +199,8 @@ export default function BetScreen() {
       ]
     );
   };
+
+  const totalCartAmount = cart.reduce((sum, item) => sum + item.totalAmount, 0);
 
   const renderBetRow = (
     label: string,
