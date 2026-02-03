@@ -306,26 +306,35 @@ def test_authentication_required():
     print(f"\n{Colors.BOLD}=== AUTHENTICATION REQUIREMENT TESTS ==={Colors.ENDC}")
     
     # Test without authorization header
-    response = make_request("GET", "/admin/reports/bets")
-    if response and response.status_code == 401:
-        log_test("Reports API - No Auth", "PASS", "Correctly requires authentication")
-    else:
-        log_test("Reports API - No Auth", "FAIL", f"Status: {response.status_code if response else 'No response'}")
+    try:
+        response = requests.get(f"{API_BASE}/admin/reports/bets", timeout=10)
+        if response.status_code == 401:
+            log_test("Reports API - No Auth", "PASS", "Correctly requires authentication")
+        else:
+            log_test("Reports API - No Auth", "FAIL", f"Status: {response.status_code}, Expected: 401")
+    except Exception as e:
+        log_test("Reports API - No Auth", "FAIL", f"Request error: {e}")
     
     # Test CSV export without authorization
-    response = make_request("GET", "/admin/reports/export/csv")
-    if response and response.status_code == 401:
-        log_test("CSV Export - No Auth", "PASS", "Correctly requires authentication")
-    else:
-        log_test("CSV Export - No Auth", "FAIL", f"Status: {response.status_code if response else 'No response'}")
+    try:
+        response = requests.get(f"{API_BASE}/admin/reports/export/csv", timeout=10)
+        if response.status_code == 401:
+            log_test("CSV Export - No Auth", "PASS", "Correctly requires authentication")
+        else:
+            log_test("CSV Export - No Auth", "FAIL", f"Status: {response.status_code}, Expected: 401")
+    except Exception as e:
+        log_test("CSV Export - No Auth", "FAIL", f"Request error: {e}")
     
     # Test with invalid token
-    headers = {"Authorization": "invalid_token"}
-    response = make_request("GET", "/admin/reports/bets", headers=headers)
-    if response and response.status_code == 401:
-        log_test("Reports API - Invalid Token", "PASS", "Correctly rejects invalid token")
-    else:
-        log_test("Reports API - Invalid Token", "FAIL", f"Status: {response.status_code if response else 'No response'}")
+    try:
+        headers = {"Authorization": "invalid_token"}
+        response = requests.get(f"{API_BASE}/admin/reports/bets", headers=headers, timeout=10)
+        if response.status_code == 401:
+            log_test("Reports API - Invalid Token", "PASS", "Correctly rejects invalid token")
+        else:
+            log_test("Reports API - Invalid Token", "FAIL", f"Status: {response.status_code}, Expected: 401")
+    except Exception as e:
+        log_test("Reports API - Invalid Token", "FAIL", f"Request error: {e}")
 
 def main():
     """Main test execution"""
