@@ -1107,26 +1107,62 @@ async def get_bet_reports(
             lottery_stats[lottery_name]["lost"] += 1
         
         # Bet type breakdown
+        numbers = bet.get('numbers', '')
+        bet_position = bet.get('bet_position', '').upper()  # A, B, C, AB, BC, AC, ABC
+        
         if bet_type == 'SINGLE':
             bet_type_stats["single"]["quantity"] += 1
             bet_type_stats["single"]["amount"] += bet_amount
             bet_type_stats["single"]["win"] += win_amount
-            # For single bets, categorize by number position (A=first digit, B=second, C=third)
-            numbers = bet.get('numbers', '')
-            if len(numbers) == 1:
-                bet_type_stats["single"]["types"]["C"] += 1  # Single digit is always last position (C)
+            
+            # Track which position (A, B, or C)
+            if bet_position in ['A', 'B', 'C']:
+                bet_type_stats["single"]["types"][bet_position] += 1
+                # Track the actual number bet for this position
+                if numbers:
+                    if numbers not in bet_type_stats["single"]["numbers"][bet_position]:
+                        bet_type_stats["single"]["numbers"][bet_position][numbers] = 0
+                    bet_type_stats["single"]["numbers"][bet_position][numbers] += 1
+            else:
+                # Fallback: assume C if position not specified
+                bet_type_stats["single"]["types"]["C"] += 1
+                if numbers:
+                    if numbers not in bet_type_stats["single"]["numbers"]["C"]:
+                        bet_type_stats["single"]["numbers"]["C"][numbers] = 0
+                    bet_type_stats["single"]["numbers"]["C"][numbers] += 1
+                    
         elif bet_type == 'DOUBLE':
             bet_type_stats["double"]["quantity"] += 1
             bet_type_stats["double"]["amount"] += bet_amount
             bet_type_stats["double"]["win"] += win_amount
-            # For double bets, it's always last 2 digits (BC)
-            bet_type_stats["double"]["types"]["BC"] += 1
+            
+            # Track which position combination (AB, BC, or AC)
+            if bet_position in ['AB', 'BC', 'AC']:
+                bet_type_stats["double"]["types"][bet_position] += 1
+                # Track the actual 2-digit combination
+                if numbers:
+                    if numbers not in bet_type_stats["double"]["numbers"][bet_position]:
+                        bet_type_stats["double"]["numbers"][bet_position][numbers] = 0
+                    bet_type_stats["double"]["numbers"][bet_position][numbers] += 1
+            else:
+                # Fallback: assume BC
+                bet_type_stats["double"]["types"]["BC"] += 1
+                if numbers:
+                    if numbers not in bet_type_stats["double"]["numbers"]["BC"]:
+                        bet_type_stats["double"]["numbers"]["BC"][numbers] = 0
+                    bet_type_stats["double"]["numbers"]["BC"][numbers] += 1
+                    
         elif bet_type == 'TRIPLE':
             bet_type_stats["triple"]["quantity"] += 1
             bet_type_stats["triple"]["amount"] += bet_amount
             bet_type_stats["triple"]["win"] += win_amount
-            # For triple bets, it's always all 3 digits (ABC)
             bet_type_stats["triple"]["types"]["ABC"] += 1
+            
+            # Track the actual 3-digit combination
+            if numbers:
+                if numbers not in bet_type_stats["triple"]["numbers"]["ABC"]:
+                    bet_type_stats["triple"]["numbers"]["ABC"][numbers] = 0
+                bet_type_stats["triple"]["numbers"]["ABC"][numbers] += 1
         
         total_amount += bet_amount
         total_win_amount += win_amount
