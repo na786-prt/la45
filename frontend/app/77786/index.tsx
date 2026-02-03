@@ -108,7 +108,7 @@ export default function AdminLoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0E27',
+    backgroundColor: '#000000',
   },
   keyboardView: {
     flex: 1,
@@ -127,20 +127,20 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(0, 245, 255, 0.5)',
+    borderColor: 'rgba(255, 215, 0, 0.5)',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
   title: {
     fontSize: 24,
-    color: '#FF006E',
+    color: '#FFD700',
     marginTop: 16,
     letterSpacing: 2,
   },
   subtitle: {
     fontSize: 12,
-    color: '#00F5FF',
+    color: '#D4AF37',
     marginTop: 6,
     letterSpacing: 1,
   },
@@ -149,17 +149,17 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.4)',
+    borderColor: 'rgba(212, 175, 55, 0.4)',
   },
   input: {
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(26,26,26,0.8)',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#00F5FF',
+    borderColor: '#FFD700',
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 14,
-    color: '#00F5FF',
+    color: '#FFD700',
   },
   button: {
     borderRadius: 10,
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   buttonText: {
-    color: '#fff',
+    color: '#000',
     fontSize: 14,
     letterSpacing: 1,
   },
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   backText: {
-    color: '#666',
+    color: '#888',
     fontSize: 12,
   },
 });
