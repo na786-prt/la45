@@ -238,6 +238,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#0a0a0a',
   },
+  safeArea: {
+    flex: 1,
+  },
   maintenanceContainer: {
     flex: 1,
     justifyContent: 'center',
