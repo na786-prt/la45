@@ -12,7 +12,7 @@ import {
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,6 +21,7 @@ import useCustomFonts from '../hooks/useFonts';
 
 export default function WalletScreen() {
   const router = useRouter();
+  const { action } = useLocalSearchParams<{ action?: string }>();
   const fontsLoaded = useCustomFonts();
   const [balance, setBalance] = useState(0);
   const [transactions, setTransactions] = useState([]);
@@ -44,6 +45,7 @@ export default function WalletScreen() {
   const [saveDetails, setSaveDetails] = useState(false);
   
   const glowAnim = useRef(new Animated.Value(0)).current;
+  const openedAction = useRef(false);
 
   useEffect(() => {
     Animated.loop(
@@ -59,6 +61,17 @@ export default function WalletScreen() {
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (!action || openedAction.current) return;
+    openedAction.current = true;
+    if (action === 'deposit') {
+      openDepositModal();
+    }
+    if (action === 'withdraw') {
+      openWithdrawModal();
+    }
+  }, [action]);
 
   const loadData = async () => {
     try {
