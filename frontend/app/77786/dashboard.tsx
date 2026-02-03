@@ -63,7 +63,7 @@ export default function AdminDashboard() {
             <Text style={[styles.subtitle, fontsLoaded && { fontFamily: 'Rajdhani' }]}>TRIPLE WIN CONTROL PANEL</Text>
           </View>
           <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Ionicons name="log-out-outline" size={22} color="#00F5FF" />
+            <Ionicons name="log-out-outline" size={22} color="#E0115F" />
           </TouchableOpacity>
         </LinearGradient>
 
