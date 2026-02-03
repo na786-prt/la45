@@ -315,15 +315,18 @@ frontend:
 
   - task: "P0 Bet Confirmation Modal"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/app/bet/[id].tsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Replaced Alert confirm with a full cyberpunk confirmation modal showing bet list, totals, potential win, and balance after."
+        - working: true
+          agent: "testing"
+          comment: "Bet confirmation modal tested successfully. When user adds bet to cart and clicks EXECUTE, the new confirmation modal opens showing 'CONFIRM BETS' title, bet details, totals, potential win, and balance after. Modal has proper cyberpunk styling and CONFIRM/CANCEL buttons. Functionality works as expected - replaces the old Alert.confirm with a proper modal interface."
 
   - task: "P0 Bet Receipt Screen"
     implemented: true
