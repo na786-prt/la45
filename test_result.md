@@ -298,6 +298,42 @@ frontend:
           agent: "testing"
           comment: "Custom fonts loading and displaying correctly across all screens. Orbitron-Bold used for titles and headings, Rajdhani for labels and secondary text, creating consistent cyberpunk aesthetic. Font rendering working properly on both iPhone 12/13 and Galaxy S21 viewports."
 
+  - task: "P0 Home Quick Actions + Balance"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/app/home.tsx, /app/frontend/app/wallet.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Added quick actions on home (Add/Withdraw/Bet) and wired wallet action deep-links to open modals. Balance card remains connected to wallet balance."
+
+  - task: "P0 Bet Confirmation Modal"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/app/bet/[id].tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Replaced Alert confirm with a full cyberpunk confirmation modal showing bet list, totals, potential win, and balance after."
+
+  - task: "P0 Bet Receipt Screen"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/app/bet-receipt.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Added receipt screen that displays placed bets summary, totals, and navigation to Home/My Bets."
+
 metadata:
   created_by: "main_agent"
   version: "1.2"
@@ -305,7 +341,10 @@ metadata:
   run_ui: true
 
 test_plan:
-  current_focus: []
+  current_focus:
+    - "P0 Home Quick Actions + Balance"
+    - "P0 Bet Confirmation Modal"
+    - "P0 Bet Receipt Screen"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -319,3 +358,5 @@ agent_communication:
       message: "New wallet deposit/withdrawal flow tested successfully per review request. Complete flow tested: User auth (mobile 1234567890, OTP 123456, MPIN 123123) → wallet balance → deposit request (₹500, UTR TESTUTR123) → admin approval → balance verification → save withdrawal details (UPI testuser@paytm) → withdrawal request (₹300 with 3% fee) → admin approval → final balance verification. All 21 test cases passed. Fixed ObjectId serialization issue in transactions endpoint. Backend APIs fully functional."
     - agent: "testing"
       message: "Mobile UI testing completed successfully on iPhone 12/13 (390x844) and Galaxy S21 (360x800) viewports. All cyberpunk UI components working: 1) User login flow functional (mobile 1234567890, OTP 123456, MPIN 123123). 2) Wallet: balance card displays, deposit modal shows UPI error when not configured, withdraw functionality accessible. 3) Settings: UPI toggle working, save details functional, success alerts displayed. 4) My Bets, Results, Help screens load with proper cyberpunk theme and no layout issues. 5) Admin login successful at /77786 (00786/Thala@567890). 6) Admin dashboard shows correct stats, all admin pages (Transactions, Control, Games, Results) accessible with cyberpunk styling. No critical UI errors or console logs detected. Mobile responsiveness excellent across both test viewports."
+    - agent: "main"
+      message: "Implemented P0 improvements: home quick actions linked to wallet modals, bet confirmation modal, and new bet receipt screen after placing bets. Needs frontend testing."
