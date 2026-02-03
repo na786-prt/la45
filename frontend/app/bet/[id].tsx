@@ -7,7 +7,6 @@ import {
   Alert,
   ScrollView,
   Modal,
-  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -16,7 +15,7 @@ import api from '../../utils/api';
 
 interface CartItem {
   id: string;
-  betType: string;
+  betType: 'single' | 'double' | 'triple';
   position: string;
   numbers: string;
   quantity: number;
@@ -25,71 +24,197 @@ interface CartItem {
   potentialWin: number;
 }
 
+interface BetInput {
+  position: string;
+  value: string;
+  maxDigits: number;
+}
+
 export default function BetScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const [betType, setBetType] = useState<'single' | 'double' | 'triple'>('single');
-  const [numbers, setNumbers] = useState('');
-  const [loading, setLoading] = useState(false);
   const [balance, setBalance] = useState(0);
+  const [gameName, setGameName] = useState('');
+  const [cutoffTime, setCutoffTime] = useState('');
+  const [timeRemaining, setTimeRemaining] = useState('');
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // Input states
+  const [singleA, setSingleA] = useState('');
+  const [singleB, setSingleB] = useState('');
+  const [singleC, setSingleC] = useState('');
+  const [doubleAB, setDoubleAB] = useState('');
+  const [doubleBC, setDoubleBC] = useState('');
+  const [doubleAC, setDoubleAC] = useState('');
+  const [tripleABC, setTripleABC] = useState('');
+
+  // Quantity states
+  const [qtySingleA, setQtySingleA] = useState(1);
+  const [qtySingleB, setQtySingleB] = useState(1);
+  const [qtySingleC, setQtySingleC] = useState(1);
+  const [qtyDoubleAB, setQtyDoubleAB] = useState(1);
+  const [qtyDoubleBC, setQtyDoubleBC] = useState(1);
+  const [qtyDoubleAC, setQtyDoubleAC] = useState(1);
+  const [qtyTripleABC, setQtyTripleABC] = useState(1);
+
+  // Modal state
+  const [showKeypad, setShowKeypad] = useState(false);
+  const [currentInput, setCurrentInput] = useState<BetInput | null>(null);
 
   useEffect(() => {
-    loadBalance();
+    loadData();
   }, []);
 
-  const loadBalance = async () => {
+  useEffect(() => {
+    const timer = setInterval(() => {
+      updateTimeRemaining();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cutoffTime]);
+
+  const loadData = async () => {
     try {
-      const response = await api.get('/wallet/balance');
-      setBalance(response.data.balance);
+      const [balanceRes, gamesRes] = await Promise.all([
+        api.get('/wallet/balance'),
+        api.get('/games/active'),
+      ]);
+      setBalance(balanceRes.data.balance);
+      
+      const game = gamesRes.data.find((g: any) => g._id === id);
+      if (game) {
+        setGameName(game.name);
+        setCutoffTime(game.cutoff_time);
+      }
     } catch (error) {
-      console.error('Failed to load balance:', error);
+      console.error('Failed to load data:', error);
     }
   };
 
-  const getBetAmount = () => {
-    return betType === 'single' ? 11 : betType === 'double' ? 12 : 22;
-  };
-
-  const getPotentialWin = () => {
-    return betType === 'single' ? 100 : betType === 'double' ? 1000 : 10000;
-  };
-
-  const handlePlaceBet = async () => {
-    const betAmount = getBetAmount();
+  const updateTimeRemaining = () => {
+    if (!cutoffTime) return;
     
-    if (!numbers || numbers.length === 0) {
-      Alert.alert('Error', 'Please enter your numbers');
+    const now = new Date();
+    const [hours, minutes] = cutoffTime.split(':').map(Number);
+    const cutoff = new Date();
+    cutoff.setHours(hours, minutes, 0, 0);
+    
+    const diff = cutoff.getTime() - now.getTime();
+    if (diff <= 0) {
+      setTimeRemaining('Betting Closed');
+      return;
+    }
+    
+    const hrs = Math.floor(diff / (1000 * 60 * 60));
+    const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const secs = Math.floor((diff % (1000 * 60)) / 1000);
+    setTimeRemaining(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+  };
+
+  const openKeypad = (position: string, currentValue: string, maxDigits: number) => {
+    setCurrentInput({ position, value: currentValue, maxDigits });
+    setShowKeypad(true);
+  };
+
+  const handleKeypadInput = (digit: string) => {
+    if (!currentInput) return;
+    
+    const newValue = currentInput.value + digit;
+    if (newValue.length <= currentInput.maxDigits) {
+      setCurrentInput({ ...currentInput, value: newValue });
+    }
+  };
+
+  const handleKeypadBackspace = () => {
+    if (!currentInput) return;
+    setCurrentInput({ ...currentInput, value: currentInput.value.slice(0, -1) });
+  };
+
+  const handleKeypadDone = () => {
+    if (!currentInput) return;
+    
+    const { position, value } = currentInput;
+    
+    switch (position) {
+      case 'singleA': setSingleA(value); break;
+      case 'singleB': setSingleB(value); break;
+      case 'singleC': setSingleC(value); break;
+      case 'doubleAB': setDoubleAB(value); break;
+      case 'doubleBC': setDoubleBC(value); break;
+      case 'doubleAC': setDoubleAC(value); break;
+      case 'tripleABC': setTripleABC(value); break;
+    }
+    
+    setShowKeypad(false);
+    setCurrentInput(null);
+  };
+
+  const adjustQuantity = (position: string, delta: number) => {
+    const adjust = (current: number) => Math.max(1, Math.min(100, current + delta));
+    
+    switch (position) {
+      case 'singleA': setQtySingleA(adjust(qtySingleA)); break;
+      case 'singleB': setQtySingleB(adjust(qtySingleB)); break;
+      case 'singleC': setQtySingleC(adjust(qtySingleC)); break;
+      case 'doubleAB': setQtyDoubleAB(adjust(qtyDoubleAB)); break;
+      case 'doubleBC': setQtyDoubleBC(adjust(qtyDoubleBC)); break;
+      case 'doubleAC': setQtyDoubleAC(adjust(qtyDoubleAC)); break;
+      case 'tripleABC': setQtyTripleABC(adjust(qtyTripleABC)); break;
+    }
+  };
+
+  const addToCart = (position: string, betType: 'single' | 'double' | 'triple', numbers: string, quantity: number) => {
+    if (!numbers) {
+      Alert.alert('Error', 'Please enter numbers');
       return;
     }
 
-    if (betType === 'single' && numbers.length !== 1) {
-      Alert.alert('Error', 'Please enter exactly 1 digit');
+    const betAmounts = { single: 11, double: 12, triple: 22 };
+    const potentialWins = { 
+      single: 100, 
+      double: 1000, 
+      triple: position === 'tripleABC' ? 10000 : 500 
+    };
+
+    const betAmount = betAmounts[betType];
+    const totalAmount = betAmount * quantity;
+    const potentialWin = potentialWins[betType] * quantity;
+
+    const cartItem: CartItem = {
+      id: Date.now().toString(),
+      betType,
+      position,
+      numbers,
+      quantity,
+      betAmount,
+      totalAmount,
+      potentialWin,
+    };
+
+    setCart([...cart, cartItem]);
+    Alert.alert('Added!', `${position.toUpperCase()}: ${numbers} x${quantity} added to cart`);
+  };
+
+  const removeFromCart = (id: string) => {
+    setCart(cart.filter(item => item.id !== id));
+  };
+
+  const placeAllBets = async () => {
+    if (cart.length === 0) {
+      Alert.alert('Empty Cart', 'Please add bets to cart first');
       return;
     }
 
-    if (betType === 'double' && numbers.length !== 2) {
-      Alert.alert('Error', 'Please enter exactly 2 digits');
-      return;
-    }
-
-    if (betType === 'triple' && numbers.length !== 3) {
-      Alert.alert('Error', 'Please enter exactly 3 digits');
-      return;
-    }
-
-    if (!/^\d+$/.test(numbers)) {
-      Alert.alert('Error', 'Please enter only digits');
-      return;
-    }
-
-    if (balance < betAmount) {
-      Alert.alert('Insufficient Balance', 'Please add money to your wallet first');
+    const totalCost = cart.reduce((sum, item) => sum + item.totalAmount, 0);
+    
+    if (balance < totalCost) {
+      Alert.alert('Insufficient Balance', `You need ₹${totalCost} but have ₹${balance.toFixed(2)}`);
       return;
     }
 
     Alert.alert(
-      'Confirm Bet',
-      `Place bet on ${numbers} for ₹${betAmount}?\nPotential Win: ₹${getPotentialWin()}`,
+      'Confirm Bets',
+      `Place ${cart.length} bet(s) for total ₹${totalCost}?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -97,26 +222,20 @@ export default function BetScreen() {
           onPress: async () => {
             setLoading(true);
             try {
-              const response = await api.post('/bets/place', {
-                lottery_id: id,
-                bet_type: betType,
-                numbers: numbers,
-              });
-              
-              if (response.data.success) {
-                Alert.alert(
-                  'Bet Placed!',
-                  `Your bet has been placed successfully.\nNew Balance: ₹${response.data.new_balance}`,
-                  [
-                    {
-                      text: 'OK',
-                      onPress: () => router.back(),
-                    },
-                  ]
-                );
+              for (const item of cart) {
+                await api.post('/bets/place', {
+                  lottery_id: id,
+                  bet_type: item.betType,
+                  numbers: item.numbers,
+                });
               }
+              
+              Alert.alert('Success!', `All ${cart.length} bets placed successfully!`, [
+                { text: 'OK', onPress: () => router.back() }
+              ]);
+              setCart([]);
             } catch (error: any) {
-              Alert.alert('Error', error.response?.data?.detail || 'Failed to place bet');
+              Alert.alert('Error', error.response?.data?.detail || 'Failed to place bets');
             } finally {
               setLoading(false);
             }
@@ -126,137 +245,177 @@ export default function BetScreen() {
     );
   };
 
-  const renderNumberPad = () => {
-    const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
-    return (
-      <View style={styles.numberPad}>
-        {digits.map((digit) => (
-          <TouchableOpacity
-            key={digit}
-            style={styles.numberButton}
-            onPress={() => {
-              const maxLength = betType === 'single' ? 1 : betType === 'double' ? 2 : 3;
-              if (numbers.length < maxLength) {
-                setNumbers(numbers + digit);
-              }
-            }}
-          >
-            <Text style={styles.numberButtonText}>{digit}</Text>
-          </TouchableOpacity>
-        ))}
+  const renderBetRow = (
+    label: string,
+    position: string,
+    value: string,
+    quantity: number,
+    maxDigits: number,
+    betType: 'single' | 'double' | 'triple',
+    color: string
+  ) => (
+    <View style={styles.betRow}>
+      <View style={[styles.positionBadge, { backgroundColor: color }]}>
+        <Text style={styles.positionText}>{label}</Text>
+      </View>
+      
+      <TouchableOpacity
+        style={styles.numberInput}
+        onPress={() => openKeypad(position, value, maxDigits)}
+      >
+        <Text style={styles.numberInputText}>{value || '-'.repeat(maxDigits)}</Text>
+      </TouchableOpacity>
+
+      <View style={styles.qtyControl}>
         <TouchableOpacity
-          style={[styles.numberButton, styles.clearButton]}
-          onPress={() => setNumbers('')}
+          style={styles.qtyButton}
+          onPress={() => adjustQuantity(position, -1)}
         >
-          <Ionicons name="backspace" size={24} color="#fff" />
+          <Ionicons name="remove" size={16} color="#fff" />
+        </TouchableOpacity>
+        <Text style={styles.qtyText}>{quantity}</Text>
+        <TouchableOpacity
+          style={styles.qtyButton}
+          onPress={() => adjustQuantity(position, 1)}
+        >
+          <Ionicons name="add" size={16} color="#fff" />
         </TouchableOpacity>
       </View>
-    );
-  };
+
+      <TouchableOpacity
+        style={styles.addButton}
+        onPress={() => addToCart(position, betType, value, quantity)}
+      >
+        <Text style={styles.addButtonText}>Add</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const totalCartAmount = cart.reduce((sum, item) => sum + item.totalAmount, 0);
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.title}>Place Your Bet</Text>
-          <View style={styles.placeholder} />
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#fff" />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.title}>{gameName}</Text>
+          <Text style={styles.timer}>⏱ {timeRemaining || 'Loading...'}</Text>
         </View>
+        <View style={styles.placeholder} />
+      </View>
 
-        {/* Balance */}
+      <ScrollView style={styles.scrollView}>
         <View style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>Available Balance</Text>
+          <Text style={styles.balanceLabel}>Balance</Text>
           <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
         </View>
 
-        {/* Bet Type Selection */}
+        {/* SINGLE DIGIT */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Select Bet Type</Text>
-          <View style={styles.betTypeContainer}>
-            <TouchableOpacity
-              style={[styles.betTypeCard, betType === 'single' && styles.betTypeCardActive]}
-              onPress={() => {
-                setBetType('single');
-                setNumbers('');
-              }}
-            >
-              <Text style={[styles.betTypeTitle, betType === 'single' && styles.betTypeTextActive]}>Single</Text>
-              <Text style={[styles.betTypeDesc, betType === 'single' && styles.betTypeTextActive]}>Last Digit (C)</Text>
-              <Text style={styles.betTypeAmount}>₹11 → ₹100</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.betTypeCard, betType === 'double' && styles.betTypeCardActive]}
-              onPress={() => {
-                setBetType('double');
-                setNumbers('');
-              }}
-            >
-              <Text style={[styles.betTypeTitle, betType === 'double' && styles.betTypeTextActive]}>Double</Text>
-              <Text style={[styles.betTypeDesc, betType === 'double' && styles.betTypeTextActive]}>Last 2 Digits (BC)</Text>
-              <Text style={styles.betTypeAmount}>₹12 → ₹1K</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.betTypeCard, betType === 'triple' && styles.betTypeCardActive]}
-              onPress={() => {
-                setBetType('triple');
-                setNumbers('');
-              }}
-            >
-              <Text style={[styles.betTypeTitle, betType === 'triple' && styles.betTypeTextActive]}>Triple</Text>
-              <Text style={[styles.betTypeDesc, betType === 'triple' && styles.betTypeTextActive]}>All 3 Digits (ABC)</Text>
-              <Text style={styles.betTypeAmount}>₹22 → ₹10K</Text>
-            </TouchableOpacity>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>SINGLE DIGIT</Text>
+            <Text style={styles.sectionPayout}>₹11 → ₹100</Text>
           </View>
+          {renderBetRow('A', 'singleA', singleA, qtySingleA, 1, 'single', '#8B5CF6')}
+          {renderBetRow('B', 'singleB', singleB, qtySingleB, 1, 'single', '#A78BFA')}
+          {renderBetRow('C', 'singleC', singleC, qtySingleC, 1, 'single', '#C4B5FD')}
         </View>
 
-        {/* Number Input */}
+        {/* DOUBLE DIGIT */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Enter Your Numbers</Text>
-          <View style={styles.numberDisplay}>
-            <Text style={styles.numberDisplayText}>{numbers || '---'}</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>DOUBLE DIGIT</Text>
+            <Text style={styles.sectionPayout}>₹12 → ₹1,000</Text>
           </View>
-          <Text style={styles.hint}>
-            {betType === 'single' && 'Enter 1 digit (0-9)'}
-            {betType === 'double' && 'Enter 2 digits (00-99)'}
-            {betType === 'triple' && 'Enter 3 digits (000-999)'}
-          </Text>
+          {renderBetRow('AB', 'doubleAB', doubleAB, qtyDoubleAB, 2, 'double', '#8B5CF6')}
+          {renderBetRow('BC', 'doubleBC', doubleBC, qtyDoubleBC, 2, 'double', '#A78BFA')}
+          {renderBetRow('AC', 'doubleAC', doubleAC, qtyDoubleAC, 2, 'double', '#C4B5FD')}
         </View>
 
-        {/* Number Pad */}
-        {renderNumberPad()}
-
-        {/* Bet Summary */}
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Bet Amount:</Text>
-            <Text style={styles.summaryValue}>₹{getBetAmount()}</Text>
+        {/* TRIPLE DIGIT */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>TRIPLE DIGIT</Text>
+            <Text style={styles.sectionPayout}>₹22 → ₹10,000</Text>
           </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Potential Win:</Text>
-            <Text style={[styles.summaryValue, styles.winAmount]}>₹{getPotentialWin()}</Text>
-          </View>
-          {betType === 'triple' && (
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Partial Win (BC):</Text>
-              <Text style={[styles.summaryValue, styles.partialWin]}>₹500</Text>
-            </View>
-          )}
+          <Text style={styles.sectionNote}>+ BC match: ₹500</Text>
+          {renderBetRow('ABC', 'tripleABC', tripleABC, qtyTripleABC, 3, 'triple', '#FFD700')}
         </View>
 
-        {/* Place Bet Button */}
-        <TouchableOpacity
-          style={[styles.placeBetButton, loading && styles.placeBetButtonDisabled]}
-          onPress={handlePlaceBet}
-          disabled={loading}
-        >
-          <Text style={styles.placeBetButtonText}>{loading ? 'Placing Bet...' : 'Place Bet'}</Text>
-        </TouchableOpacity>
+        <View style={{ height: 100 }} />
       </ScrollView>
+
+      {/* Cart Footer */}
+      {cart.length > 0 && (
+        <View style={styles.cartFooter}>
+          <ScrollView horizontal style={styles.cartItems} showsHorizontalScrollIndicator={false}>
+            {cart.map((item) => (
+              <View key={item.id} style={styles.cartItem}>
+                <Text style={styles.cartItemText}>{item.position.toUpperCase()}: {item.numbers} x{item.quantity}</Text>
+                <TouchableOpacity onPress={() => removeFromCart(item.id)}>
+                  <Ionicons name="close-circle" size={20} color="#EF4444" />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
+          <View style={styles.cartSummary}>
+            <Text style={styles.cartTotal}>{cart.length} bet(s) | Total: ₹{totalCartAmount}</Text>
+            <TouchableOpacity
+              style={[styles.placeAllButton, loading && styles.placeAllButtonDisabled]}
+              onPress={placeAllBets}
+              disabled={loading}
+            >
+              <Text style={styles.placeAllButtonText}>{loading ? 'Placing...' : 'Place All Bets'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {/* Keypad Modal */}
+      <Modal visible={showKeypad} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.keypadContainer}>
+            <View style={styles.keypadHeader}>
+              <Text style={styles.keypadTitle}>Enter {currentInput?.position.toUpperCase()}</Text>
+              <TouchableOpacity onPress={() => setShowKeypad(false)}>
+                <Ionicons name="close" size={28} color="#fff" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.keypadDisplay}>
+              <Text style={styles.keypadDisplayText}>
+                {currentInput?.value || '-'.repeat(currentInput?.maxDigits || 1)}
+              </Text>
+            </View>
+
+            <View style={styles.keypadGrid}>
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => (
+                <TouchableOpacity
+                  key={digit}
+                  style={styles.keypadButton}
+                  onPress={() => handleKeypadInput(digit)}
+                >
+                  <Text style={styles.keypadButtonText}>{digit}</Text>
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity
+                style={[styles.keypadButton, styles.keypadBackspace]}
+                onPress={handleKeypadBackspace}
+              >
+                <Ionicons name="backspace" size={24} color="#fff" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.keypadButton, styles.keypadDone]}
+                onPress={handleKeypadDone}
+              >
+                <Text style={styles.keypadButtonText}>✓</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -271,23 +430,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#333',
   },
   backButton: {
     padding: 8,
   },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+  },
   title: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#FFD700',
+  },
+  timer: {
+    fontSize: 14,
+    color: '#8B5CF6',
+    marginTop: 4,
   },
   placeholder: {
     width: 40,
   },
+  scrollView: {
+    flex: 1,
+  },
   balanceCard: {
     backgroundColor: '#1a1a1a',
-    marginHorizontal: 16,
+    margin: 16,
     padding: 16,
     borderRadius: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   balanceLabel: {
@@ -295,136 +470,212 @@ const styles = StyleSheet.create({
     color: '#999',
   },
   balanceAmount: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#FFD700',
-    marginTop: 4,
   },
   section: {
-    padding: 16,
+    marginBottom: 24,
+    paddingHorizontal: 16,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#fff',
-    marginBottom: 12,
-  },
-  betTypeContainer: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  betTypeCard: {
-    flex: 1,
-    backgroundColor: '#1a1a1a',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#333',
-    alignItems: 'center',
-  },
-  betTypeCardActive: {
-    borderColor: '#8B5CF6',
-    backgroundColor: '#8B5CF620',
-  },
-  betTypeTitle: {
-    fontSize: 16,
     fontWeight: 'bold',
     color: '#fff',
   },
-  betTypeDesc: {
-    fontSize: 12,
-    color: '#999',
-    marginTop: 4,
-  },
-  betTypeTextActive: {
-    color: '#8B5CF6',
-  },
-  betTypeAmount: {
+  sectionPayout: {
     fontSize: 14,
-    color: '#FFD700',
-    marginTop: 8,
+    color: '#10B981',
     fontWeight: '600',
   },
-  numberDisplay: {
-    backgroundColor: '#1a1a1a',
-    padding: 24,
-    borderRadius: 12,
+  sectionNote: {
+    fontSize: 12,
+    color: '#F59E0B',
+    marginBottom: 12,
+  },
+  betRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    marginBottom: 12,
+    gap: 8,
+  },
+  positionBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  positionText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  numberInput: {
+    flex: 1,
+    backgroundColor: '#1a1a1a',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
     borderWidth: 2,
     borderColor: '#8B5CF6',
   },
-  numberDisplayText: {
+  numberInputText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFD700',
+    textAlign: 'center',
+    letterSpacing: 4,
+  },
+  qtyControl: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1a1a1a',
+    borderRadius: 8,
+    padding: 4,
+  },
+  qtyButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#333',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginHorizontal: 8,
+    minWidth: 24,
+    textAlign: 'center',
+  },
+  addButton: {
+    backgroundColor: '#8B5CF6',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+  },
+  addButtonText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  cartFooter: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#1a1a1a',
+    borderTopWidth: 2,
+    borderTopColor: '#FFD700',
+    paddingTop: 8,
+  },
+  cartItems: {
+    maxHeight: 60,
+    paddingHorizontal: 16,
+  },
+  cartItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0a0a0a',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginRight: 8,
+    gap: 8,
+  },
+  cartItemText: {
+    fontSize: 12,
+    color: '#fff',
+  },
+  cartSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+  },
+  cartTotal: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FFD700',
+  },
+  placeAllButton: {
+    backgroundColor: '#FFD700',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+  },
+  placeAllButtonDisabled: {
+    opacity: 0.5,
+  },
+  placeAllButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#0a0a0a',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+    justifyContent: 'flex-end',
+  },
+  keypadContainer: {
+    backgroundColor: '#1a1a1a',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingBottom: 40,
+  },
+  keypadHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#333',
+  },
+  keypadTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  keypadDisplay: {
+    padding: 32,
+    alignItems: 'center',
+  },
+  keypadDisplayText: {
     fontSize: 48,
     fontWeight: 'bold',
     color: '#FFD700',
-    letterSpacing: 8,
+    letterSpacing: 12,
   },
-  hint: {
-    fontSize: 14,
-    color: '#999',
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  numberPad: {
+  keypadGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: 16,
     gap: 12,
   },
-  numberButton: {
+  keypadButton: {
     width: '30%',
     aspectRatio: 1.5,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#333',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clearButton: {
+  keypadBackspace: {
     backgroundColor: '#EF4444',
   },
-  numberButtonText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
+  keypadDone: {
+    backgroundColor: '#10B981',
   },
-  summaryCard: {
-    backgroundColor: '#1a1a1a',
-    margin: 16,
-    padding: 16,
-    borderRadius: 12,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  summaryLabel: {
-    fontSize: 14,
-    color: '#999',
-  },
-  summaryValue: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  winAmount: {
-    color: '#10B981',
-  },
-  partialWin: {
-    color: '#F59E0B',
-  },
-  placeBetButton: {
-    backgroundColor: '#8B5CF6',
-    margin: 16,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  placeBetButtonDisabled: {
-    opacity: 0.5,
-  },
-  placeBetButtonText: {
-    fontSize: 18,
+  keypadButtonText: {
+    fontSize: 28,
     fontWeight: 'bold',
     color: '#fff',
   },
