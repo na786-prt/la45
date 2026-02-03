@@ -148,28 +148,6 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Tab Navigation */}
-      <View style={styles.tabContainer}>
-        <TouchableOpacity
-          style={[styles.tab, selectedTab === 'single' && styles.tabActive]}
-          onPress={() => setSelectedTab('single')}
-        >
-          <Text style={[styles.tabText, selectedTab === 'single' && styles.tabTextActive]}>Single</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, selectedTab === 'double' && styles.tabActive]}
-          onPress={() => setSelectedTab('double')}
-        >
-          <Text style={[styles.tabText, selectedTab === 'double' && styles.tabTextActive]}>Double</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, selectedTab === 'triple' && styles.tabActive]}
-          onPress={() => setSelectedTab('triple')}
-        >
-          <Text style={[styles.tabText, selectedTab === 'triple' && styles.tabTextActive]}>Triple</Text>
-        </TouchableOpacity>
-      </View>
-
       <ScrollView
         style={styles.scrollView}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8B5CF6" />}
