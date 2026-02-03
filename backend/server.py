@@ -176,11 +176,13 @@ async def init_app_control():
 
 # Initialize default admin
 async def init_admin():
-    admin = await db.users.find_one({"mobile": "00786"})
+    admin_mobile = os.environ.get('ADMIN_MOBILE', '00786')
+    admin_password = os.environ.get('ADMIN_DEFAULT_PASSWORD', 'Thala@567890')
+    admin = await db.users.find_one({"mobile": admin_mobile})
     if not admin:
         await db.users.insert_one({
-            "mobile": "00786",
-            "mpin": hash_password("Thala@567890"),
+            "mobile": admin_mobile,
+            "mpin": hash_password(admin_password),
             "wallet_balance": 0.0,
             "is_admin": True,
             "created_at": datetime.utcnow()
