@@ -55,13 +55,34 @@ class AdminLoginRequest(BaseModel):
     password: str
 
 # Wallet Models
-class AddMoneyRequest(BaseModel):
+class DepositRequest(BaseModel):
     amount: float
-    upi_ref: str
-    upi_screenshot_base64: str
+    utr_number: str
 
 class WithdrawRequest(BaseModel):
     amount: float
+    withdraw_type: str  # 'upi' or 'bank'
+    upi_id: Optional[str] = None
+    account_number: Optional[str] = None
+    ifsc_code: Optional[str] = None
+    account_holder_name: Optional[str] = None
+    save_details: Optional[bool] = False
+
+# Admin Wallet Models
+class UpdateUPISettingsRequest(BaseModel):
+    upi_id: str
+    upi_qr_base64: Optional[str] = None
+
+class ApproveDepositRequest(BaseModel):
+    request_id: str
+    action: str  # 'approve' or 'reject'
+    admin_note: Optional[str] = ''
+
+class ApproveWithdrawalRequestModel(BaseModel):
+    request_id: str
+    action: str  # 'approve' or 'reject'
+    transaction_id: Optional[str] = None
+    admin_note: Optional[str] = ''
 
 # Betting Models
 class PlaceBetRequest(BaseModel):
