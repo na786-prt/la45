@@ -787,4 +787,49 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 11, color: '#888' },
   emptyContainer: { alignItems: 'center', paddingVertical: 48 },
   emptyText: { fontSize: 14, color: '#666', marginTop: 12 },
+  
+  // Number breakdown styles
+  numbersBreakdown: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 215, 0, 0.2)',
+  },
+  numbersTitle: {
+    fontSize: 12,
+    color: '#FFD700',
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  numbersList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  numberItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.3)',
+    gap: 6,
+  },
+  numberBadge: {
+    minWidth: 28,
+    alignItems: 'center',
+  },
+  numberText: {
+    fontSize: 13,
+    color: '#FFD700',
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
+  numberCount: {
+    fontSize: 11,
+    color: '#D4AF37',
+    fontWeight: '600',
+  },
 });
