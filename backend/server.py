@@ -304,7 +304,6 @@ async def get_active_games(user = Depends(get_current_user)):
     
     return result
 
-# Betting Endpoints
 @api_router.post("/bets/place")
 async def place_bet(request: PlaceBetRequest, user = Depends(get_current_user)):
     control = await db.app_control.find_one({"_id": "status"})
@@ -332,6 +331,11 @@ async def place_bet(request: PlaceBetRequest, user = Depends(get_current_user)):
     if request.bet_type not in bet_amounts:
         raise HTTPException(status_code=400, detail="Invalid bet type")
     
+    # Validate quantity
+    quantity = request.quantity or 1
+    if quantity < 1 or quantity > 100:
+        raise HTTPException(status_code=400, detail="Quantity must be between 1 and 100")
+    
     # Validate numbers
     if request.bet_type == 'single' and len(request.numbers) != 1:
         raise HTTPException(status_code=400, detail="Single digit bet requires 1 digit")
@@ -343,7 +347,7 @@ async def place_bet(request: PlaceBetRequest, user = Depends(get_current_user)):
     if not request.numbers.isdigit():
         raise HTTPException(status_code=400, detail="Numbers must be digits")
     
-    bet_amount = bet_amounts[request.bet_type]
+    bet_amount = bet_amounts[request.bet_type] * quantity
     
     # Check balance
     if user['wallet_balance'] < bet_amount:
@@ -371,8 +375,9 @@ async def place_bet(request: PlaceBetRequest, user = Depends(get_current_user)):
         "lottery_name": game['name'],
         "bet_type": request.bet_type,
         "numbers": request.numbers,
+        "quantity": quantity,
         "bet_amount": bet_amount,
-        "potential_win": potential_wins[request.bet_type],
+        "potential_win": potential_wins[request.bet_type] * quantity,
         "status": "pending",
         "result_date": result_time_today.date().isoformat(),
         "created_at": datetime.utcnow()
