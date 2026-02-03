@@ -542,7 +542,7 @@ export default function BetScreen() {
                         {item.position.toUpperCase()}: {item.numbers} x{item.quantity}
                       </Text>
                       <TouchableOpacity onPress={() => removeFromCart(item.id)}>
-                        <Ionicons name="close-circle" size={18} color="#FF006E" />
+                        <Ionicons name="close-circle" size={18} color="#E0115F" />
                       </TouchableOpacity>
                     </View>
                   ))}
