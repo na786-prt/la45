@@ -13,10 +13,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import api from '../../utils/api';
+import useCustomFonts from '../../hooks/useFonts';
 
 export default function AdminGamesScreen() {
   const router = useRouter();
+  const fontsLoaded = useCustomFonts();
   const [games, setGames] = useState<any[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingGame, setEditingGame] = useState<any>(null);
@@ -125,30 +129,35 @@ export default function AdminGamesScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+      <LinearGradient
+        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.header}
+      >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
         </TouchableOpacity>
-        <Text style={styles.title}>Manage Games</Text>
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>MANAGE GAMES</Text>
         <TouchableOpacity onPress={() => {
           resetForm();
           setShowModal(true);
         }}>
-          <Ionicons name="add-circle" size={28} color="#8B5CF6" />
+          <Ionicons name="add-circle" size={26} color="#00F5FF" />
         </TouchableOpacity>
-      </View>
+      </LinearGradient>
 
       <ScrollView>
         {games.map((game) => (
-          <View key={game._id} style={styles.gameCard}>
+          <BlurView key={game._id} intensity={14} tint="dark" style={styles.gameCard}>
             <View style={styles.gameHeader}>
               <View style={styles.gameInfo}>
-                <Text style={styles.gameName}>{game.name}</Text>
+                <Text style={[styles.gameName, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{game.name}</Text>
                 <Text style={styles.gameDetail}>Result: {game.result_time}</Text>
                 <Text style={styles.gameDetail}>Cutoff: {game.cutoff_minutes_before} min before</Text>
               </View>
               <View style={[styles.statusBadge, game.is_active ? styles.statusActive : styles.statusInactive]}>
-                <Text style={styles.statusText}>{game.is_active ? 'ACTIVE' : 'INACTIVE'}</Text>
+                <Text style={[styles.statusText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{game.is_active ? 'ACTIVE' : 'INACTIVE'}</Text>
               </View>
             </View>
             <View style={styles.gameActions}>
@@ -156,18 +165,18 @@ export default function AdminGamesScreen() {
                 style={styles.actionButton}
                 onPress={() => openEditModal(game)}
               >
-                <Ionicons name="create" size={18} color="#8B5CF6" />
-                <Text style={styles.actionButtonText}>Edit</Text>
+                <Ionicons name="create" size={18} color="#00F5FF" />
+                <Text style={[styles.actionButtonText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Edit</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.actionButton, styles.deleteButton]}
                 onPress={() => handleDelete(game)}
               >
-                <Ionicons name="trash" size={18} color="#EF4444" />
-                <Text style={[styles.actionButtonText, styles.deleteButtonText]}>Delete</Text>
+                <Ionicons name="trash" size={18} color="#FF006E" />
+                <Text style={[styles.actionButtonText, styles.deleteButtonText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Delete</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </BlurView>
         ))}
       </ScrollView>
 
@@ -175,39 +184,39 @@ export default function AdminGamesScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{editingGame ? 'Edit Game' : 'Add New Game'}</Text>
+              <Text style={[styles.modalTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{editingGame ? 'EDIT GAME' : 'ADD NEW GAME'}</Text>
               <TouchableOpacity onPress={() => {
                 setShowModal(false);
                 resetForm();
               }}>
-                <Ionicons name="close" size={28} color="#fff" />
+                <Ionicons name="close" size={24} color="#00F5FF" />
               </TouchableOpacity>
             </View>
 
             <ScrollView style={styles.modalBody}>
-              <Text style={styles.label}>Game Name</Text>
+              <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>GAME NAME</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
                 placeholder="e.g., Dear-1, Kerala-3"
-                placeholderTextColor="#666"
+                placeholderTextColor="rgba(0, 245, 255, 0.4)"
                 value={name}
                 onChangeText={setName}
               />
 
-              <Text style={styles.label}>Result Time (HH:MM)</Text>
+              <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>RESULT TIME (HH:MM)</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
                 placeholder="e.g., 13:00, 15:00"
-                placeholderTextColor="#666"
+                placeholderTextColor="rgba(0, 245, 255, 0.4)"
                 value={resultTime}
                 onChangeText={setResultTime}
               />
 
-              <Text style={styles.label}>Cutoff Minutes Before Result</Text>
+              <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>CUTOFF MINUTES</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
                 placeholder="e.g., 3"
-                placeholderTextColor="#666"
+                placeholderTextColor="rgba(0, 245, 255, 0.4)"
                 value={cutoffMinutes}
                 onChangeText={setCutoffMinutes}
                 keyboardType="number-pad"
@@ -215,12 +224,12 @@ export default function AdminGamesScreen() {
 
               {editingGame && (
                 <View style={styles.switchRow}>
-                  <Text style={styles.label}>Active</Text>
+                  <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>ACTIVE</Text>
                   <Switch
                     value={isActive}
                     onValueChange={setIsActive}
-                    trackColor={{ false: '#333', true: '#8B5CF6' }}
-                    thumbColor={isActive ? '#fff' : '#999'}
+                    trackColor={{ false: '#222', true: '#00F5FF' }}
+                    thumbColor={isActive ? '#0A0E27' : '#999'}
                   />
                 </View>
               )}
@@ -230,7 +239,9 @@ export default function AdminGamesScreen() {
                 onPress={handleSave}
                 disabled={loading}
               >
-                <Text style={styles.saveButtonText}>{loading ? 'Saving...' : 'Save Game'}</Text>
+                <LinearGradient colors={['#9D00FF', '#FF006E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveGradient}>
+                  <Text style={[styles.saveButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{loading ? 'SAVING...' : 'SAVE GAME'}</Text>
+                </LinearGradient>
               </TouchableOpacity>
             </ScrollView>
           </View>
