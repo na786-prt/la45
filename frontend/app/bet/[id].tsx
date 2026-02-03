@@ -358,7 +358,7 @@ export default function BetScreen() {
                 keyboardType="number-pad"
                 maxLength={maxDigits}
                 placeholder={'_'.repeat(maxDigits)}
-                placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                placeholderTextColor="rgba(255, 215, 0, 0.3)"
               />
             </Animated.View>
           </View>
@@ -394,7 +394,7 @@ export default function BetScreen() {
                   keyboardType="number-pad"
                   maxLength={3}
                   placeholder="0"
-                  placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                  placeholderTextColor="rgba(255, 215, 0, 0.3)"
                 />
                 
                 <TouchableOpacity
