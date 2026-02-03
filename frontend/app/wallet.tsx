@@ -310,7 +310,17 @@ export default function WalletScreen() {
         <View style={styles.placeholder} />
       </LinearGradient>
 
-      <ScrollView style={styles.scrollView}>
+      <ScrollView 
+        style={styles.scrollView}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#00F5FF"
+            colors={['#00F5FF', '#FF006E']}
+          />
+        }
+      >
         {/* Balance Card */}
         <View style={styles.balanceCardContainer}>
           <BlurView intensity={25} tint="dark" style={styles.balanceCard}>
