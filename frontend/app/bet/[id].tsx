@@ -449,7 +449,7 @@ export default function BetScreen() {
           style={styles.header}
         >
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#00F5FF" />
+            <Ionicons name="arrow-back" size={24} color="#FFD700" />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
             <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
