@@ -1182,6 +1182,18 @@ async def get_bet_reports(
                 reverse=True
             )
     
+    # Add user mobile to bets for detailed table
+    bets_with_mobile = []
+    for bet in bets[:100]:
+        bet_dict = serialize_doc(bet)
+        # Fetch user mobile
+        if bet.get('user_id'):
+            user = await db.users.find_one({"_id": bet['user_id']})
+            bet_dict['user_mobile'] = user.get('mobile', 'N/A') if user else 'N/A'
+        else:
+            bet_dict['user_mobile'] = 'N/A'
+        bets_with_mobile.append(bet_dict)
+    
     return {
         "lottery_stats": lottery_stats,
         "bet_type_stats": bet_type_stats,
@@ -1189,7 +1201,7 @@ async def get_bet_reports(
         "total_amount": total_amount,
         "total_win_amount": total_win_amount,
         "profit": total_amount - total_win_amount,
-        "bets": [serialize_doc(b) for b in bets[:100]]  # Return first 100 bets for details
+        "bets": bets_with_mobile  # Return first 100 bets with user mobile
     }
 
 # Admin: Export reports as CSV
