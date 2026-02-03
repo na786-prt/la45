@@ -1,0 +1,239 @@
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import api from '../utils/api';
+
+export default function MyBetsScreen() {
+  const router = useRouter();
+  const [bets, setBets] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    loadBets();
+  }, []);
+
+  const loadBets = async () => {
+    try {
+      const response = await api.get('/bets/my-bets');
+      setBets(response.data);
+    } catch (error) {
+      console.error('Failed to load bets:', error);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadBets();
+    setRefreshing(false);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'win':
+      case 'partial_win':
+        return '#10B981';
+      case 'loss':
+        return '#EF4444';
+      case 'pending':
+        return '#F59E0B';
+      default:
+        return '#999';
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'win':
+      case 'partial_win':
+        return 'trophy';
+      case 'loss':
+        return 'close-circle';
+      case 'pending':
+        return 'time';
+      default:
+        return 'help-circle';
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color="#fff" />
+        </TouchableOpacity>
+        <Text style={styles.title}>My Bets</Text>
+        <View style={styles.placeholder} />
+      </View>
+
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8B5CF6" />}>
+        {bets.map((bet) => (
+          <View key={bet._id} style={styles.betCard}>
+            <View style={styles.betHeader}>
+              <View>
+                <Text style={styles.lotteryName}>{bet.lottery_name}</Text>
+                <Text style={styles.betDate}>{new Date(bet.created_at).toLocaleDateString()}</Text>
+              </View>
+              <View style={[styles.statusBadge, { backgroundColor: getStatusColor(bet.status) }]}>
+                <Ionicons name={getStatusIcon(bet.status)} size={16} color="#fff" />
+                <Text style={styles.statusText}>{bet.status.replace('_', ' ').toUpperCase()}</Text>
+              </View>
+            </View>
+
+            <View style={styles.betDetails}>
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Bet Type:</Text>
+                <Text style={styles.detailValue}>{bet.bet_type.toUpperCase()}</Text>
+              </View>
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Numbers:</Text>
+                <Text style={styles.numbers}>{bet.numbers}</Text>
+              </View>
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Bet Amount:</Text>
+                <Text style={styles.detailValue}>₹{bet.bet_amount}</Text>
+              </View>
+              {bet.status !== 'pending' && bet.winning_digits && (
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Result:</Text>
+                  <Text style={styles.resultNumbers}>{bet.winning_digits}</Text>
+                </View>
+              )}
+              {bet.win_amount > 0 && (
+                <View style={styles.winRow}>
+                  <Text style={styles.winLabel}>You Won:</Text>
+                  <Text style={styles.winAmount}>₹{bet.win_amount}</Text>
+                </View>
+              )}
+            </View>
+          </View>
+        ))}
+        {bets.length === 0 && (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="ticket-outline" size={64} color="#666" />
+            <Text style={styles.emptyText}>No bets placed yet</Text>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0a0a0a',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  placeholder: {
+    width: 40,
+  },
+  betCard: {
+    backgroundColor: '#1a1a1a',
+    margin: 16,
+    marginBottom: 8,
+    padding: 16,
+    borderRadius: 12,
+  },
+  betHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#333',
+  },
+  lotteryName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  betDate: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 4,
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    gap: 4,
+  },
+  statusText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  betDetails: {
+    gap: 8,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  detailLabel: {
+    fontSize: 14,
+    color: '#999',
+  },
+  detailValue: {
+    fontSize: 14,
+    color: '#fff',
+    fontWeight: '600',
+  },
+  numbers: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#8B5CF6',
+    letterSpacing: 4,
+  },
+  resultNumbers: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFD700',
+    letterSpacing: 4,
+  },
+  winRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#333',
+  },
+  winLabel: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#10B981',
+  },
+  winAmount: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#10B981',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 64,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#666',
+    marginTop: 16,
+  },
+});
