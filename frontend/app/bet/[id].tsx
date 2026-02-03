@@ -298,9 +298,9 @@ export default function BetScreen() {
               <Text style={styles.sectionTitle}>SINGLE DIGIT</Text>
               <Text style={styles.sectionPayout}>₹11 → ₹100</Text>
             </View>
-            {renderBetRow('A', singleA, setSingleA, qtySingleA, 1, 'single', 'singleA', '#8B5CF6')}
-            {renderBetRow('B', singleB, setSingleB, qtySingleB, 1, 'single', 'singleB', '#A78BFA')}
-            {renderBetRow('C', singleC, setSingleC, qtySingleC, 1, 'single', 'singleC', '#C4B5FD')}
+            {renderBetRow('A', singleA, setSingleA, qtySingleA, setQtySingleA, 1, 'single', 'singleA', '#8B5CF6')}
+            {renderBetRow('B', singleB, setSingleB, qtySingleB, setQtySingleB, 1, 'single', 'singleB', '#A78BFA')}
+            {renderBetRow('C', singleC, setSingleC, qtySingleC, setQtySingleC, 1, 'single', 'singleC', '#C4B5FD')}
           </View>
 
           {/* DOUBLE DIGIT */}
@@ -309,9 +309,9 @@ export default function BetScreen() {
               <Text style={styles.sectionTitle}>DOUBLE DIGIT</Text>
               <Text style={styles.sectionPayout}>₹12 → ₹1,000</Text>
             </View>
-            {renderBetRow('AB', doubleAB, setDoubleAB, qtyDoubleAB, 2, 'double', 'doubleAB', '#8B5CF6')}
-            {renderBetRow('BC', doubleBC, setDoubleBC, qtyDoubleBC, 2, 'double', 'doubleBC', '#A78BFA')}
-            {renderBetRow('AC', doubleAC, setDoubleAC, qtyDoubleAC, 2, 'double', 'doubleAC', '#C4B5FD')}
+            {renderBetRow('AB', doubleAB, setDoubleAB, qtyDoubleAB, setQtyDoubleAB, 2, 'double', 'doubleAB', '#8B5CF6')}
+            {renderBetRow('BC', doubleBC, setDoubleBC, qtyDoubleBC, setQtyDoubleBC, 2, 'double', 'doubleBC', '#A78BFA')}
+            {renderBetRow('AC', doubleAC, setDoubleAC, qtyDoubleAC, setQtyDoubleAC, 2, 'double', 'doubleAC', '#C4B5FD')}
           </View>
 
           {/* TRIPLE DIGIT */}
@@ -321,7 +321,7 @@ export default function BetScreen() {
               <Text style={styles.sectionPayout}>₹22 → ₹10,000</Text>
             </View>
             <Text style={styles.sectionNote}>+ BC match: ₹500</Text>
-            {renderBetRow('ABC', tripleABC, setTripleABC, qtyTripleABC, 3, 'triple', 'tripleABC', '#FFD700')}
+            {renderBetRow('ABC', tripleABC, setTripleABC, qtyTripleABC, setQtyTripleABC, 3, 'triple', 'tripleABC', '#FFD700')}
           </View>
 
           <View style={{ height: 100 }} />
