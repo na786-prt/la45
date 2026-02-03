@@ -111,9 +111,12 @@ export default function AuthScreen() {
     
     setLoading(true);
     try {
-      await api.post('/auth/create-mpin', { mpin });
-      Alert.alert('Success', 'MPIN created successfully');
-      router.replace('/home');
+      const response = await api.post('/auth/create-mpin', { mobile, mpin });
+      if (response.data.success && response.data.session_token) {
+        setSession(mobile, response.data.session_token);
+        Alert.alert('Success', 'MPIN created successfully');
+        router.replace('/home');
+      }
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to create MPIN');
     } finally {
@@ -130,8 +133,8 @@ export default function AuthScreen() {
     setLoading(true);
     try {
       const response = await api.post('/auth/login-mpin', { mobile, mpin });
-      if (response.data.access_token) {
-        setSession(mobile, response.data.access_token);
+      if (response.data.success && response.data.session_token) {
+        setSession(mobile, response.data.session_token);
         router.replace('/home');
       }
     } catch (error: any) {
