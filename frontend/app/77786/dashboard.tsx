@@ -155,6 +155,34 @@ export default function AdminDashboard() {
             </View>
             <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => router.push('/77786/users')}
+          >
+            <View style={styles.actionIcon}>
+              <Ionicons name="people" size={22} color="#00F5FF" />
+            </View>
+            <View style={styles.actionContent}>
+              <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Manage Users</Text>
+              <Text style={styles.actionDesc}>View users & edit balances</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => router.push('/77786/reports')}
+          >
+            <View style={styles.actionIcon}>
+              <Ionicons name="bar-chart" size={22} color="#9D00FF" />
+            </View>
+            <View style={styles.actionContent}>
+              <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Reports</Text>
+              <Text style={styles.actionDesc}>Lottery & date wise reports</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
