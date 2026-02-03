@@ -12,10 +12,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import api from '../../utils/api';
+import useCustomFonts from '../../hooks/useFonts';
 
 export default function AdminResultsScreen() {
   const router = useRouter();
+  const fontsLoaded = useCustomFonts();
   const [games, setGames] = useState<any[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [selectedGame, setSelectedGame] = useState<any>(null);
@@ -83,16 +87,21 @@ export default function AdminResultsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+      <LinearGradient
+        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.header}
+      >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
         </TouchableOpacity>
-        <Text style={styles.title}>Enter Results</Text>
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>ENTER RESULTS</Text>
         <View style={styles.placeholder} />
-      </View>
+      </LinearGradient>
 
       <ScrollView>
-        <Text style={styles.instructions}>
+        <Text style={[styles.instructions, fontsLoaded && { fontFamily: 'Rajdhani' }]}>
           Select a lottery game below to enter the official result number. The last 3 digits will be used to settle all bets automatically.
         </Text>
 
@@ -106,10 +115,10 @@ export default function AdminResultsScreen() {
             }}
           >
             <View style={styles.gameInfo}>
-              <Text style={styles.gameName}>{game.name}</Text>
+              <Text style={[styles.gameName, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{game.name}</Text>
               <Text style={styles.gameTime}>Result Time: {game.result_time}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#FFD700" />
+            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -118,24 +127,24 @@ export default function AdminResultsScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Enter Result</Text>
+              <Text style={[styles.modalTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>ENTER RESULT</Text>
               <TouchableOpacity onPress={() => setShowModal(false)}>
-                <Ionicons name="close" size={28} color="#fff" />
+                <Ionicons name="close" size={24} color="#00F5FF" />
               </TouchableOpacity>
             </View>
 
             {selectedGame && (
               <View style={styles.modalBody}>
-                <View style={styles.gameInfoCard}>
-                  <Text style={styles.label}>Game</Text>
-                  <Text style={styles.value}>{selectedGame.name}</Text>
-                </View>
+                <BlurView intensity={12} tint="dark" style={styles.gameInfoCard}>
+                  <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>GAME</Text>
+                  <Text style={[styles.value, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{selectedGame.name}</Text>
+                </BlurView>
 
-                <Text style={styles.label}>Official Lottery Number</Text>
+                <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>OFFICIAL LOTTERY NUMBER</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
                   placeholder="Enter full lottery number"
-                  placeholderTextColor="#666"
+                  placeholderTextColor="rgba(0, 245, 255, 0.4)"
                   value={officialNumber}
                   onChangeText={setOfficialNumber}
                   keyboardType="number-pad"
@@ -144,11 +153,11 @@ export default function AdminResultsScreen() {
 
                 {officialNumber.length >= 3 && (
                   <View style={styles.previewCard}>
-                    <Text style={styles.previewLabel}>Last 3 Digits (Winning):</Text>
+                    <Text style={[styles.previewLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>LAST 3 DIGITS (WINNING)</Text>
                     <View style={styles.digitsContainer}>
                       {officialNumber.slice(-3).padStart(3, '0').split('').map((digit, index) => (
                         <View key={index} style={styles.digitBox}>
-                          <Text style={styles.digit}>{digit}</Text>
+                          <Text style={[styles.digit, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{digit}</Text>
                         </View>
                       ))}
                     </View>
@@ -160,12 +169,17 @@ export default function AdminResultsScreen() {
                   onPress={handleEnterResult}
                   disabled={loading}
                 >
-                  <Text style={styles.submitButtonText}>{loading ? 'Submitting...' : 'Submit Result'}</Text>
+                  <LinearGradient colors={['#9D00FF', '#FF006E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.submitGradient}>
+                    <Text style={[styles.submitButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{loading ? 'SUBMITTING...' : 'SUBMIT RESULT'}</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
 
-                <Text style={styles.warning}>
-                  ⚠️ This action will settle all bets and credit winnings automatically. Cannot be undone.
-                </Text>
+                <View style={styles.warningRow}>
+                  <Ionicons name="warning" size={18} color="#FF006E" />
+                  <Text style={styles.warning}>
+                    This action will settle all bets and credit winnings automatically. Cannot be undone.
+                  </Text>
+                </View>
               </View>
             )}
           </View>
