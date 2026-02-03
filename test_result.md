@@ -361,6 +361,18 @@ frontend:
           agent: "testing"
           comment: "Bet receipt screen tested successfully. After confirming bet placement, user is redirected to receipt screen showing 'BET RECEIPT' title, game name, timestamp, bet count, total amount, potential win, and detailed bet list. Navigation buttons 'GO HOME' and 'MY BETS' are present and functional. GO HOME button successfully navigates back to home screen. Receipt provides complete summary of placed bets with proper cyberpunk styling."
 
+  - task: "Enhanced Admin Reports UI with Black & Gold Theme"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/app/77786/reports.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Completely overhauled admin reports screen with Black & Gold luxury theme. Added date range filters (Today/Week/Month/All), user search filter, lottery filter, bet-type breakdown cards (Single, Double, Triple) with statistics, and download buttons (CSV/PDF). Integrated with enhanced backend API /admin/reports/bets. Ready for testing."
+
 metadata:
   created_by: "main_agent"
   version: "1.3"
