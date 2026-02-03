@@ -420,7 +420,7 @@ export default function BetScreen() {
                 }}
               >
                 <LinearGradient
-                  colors={['#FF006E', '#9D00FF', '#00F5FF']}
+                  colors={['#FFD700', '#D4AF37', '#50C878']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.addButtonGradient}
