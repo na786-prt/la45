@@ -8,7 +8,6 @@ import {
   TextInput,
   Alert,
   Modal,
-  Animated,
   Image,
   RefreshControl,
 } from 'react-native';
