@@ -70,27 +70,27 @@ export default function AdminDashboard() {
         {stats && (
           <View style={styles.statsContainer}>
             <BlurView intensity={16} tint="dark" style={styles.statCard}>
-              <Ionicons name="people" size={30} color="#00F5FF" />
+              <Ionicons name="people" size={30} color="#FFD700" />
               <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{stats.total_users}</Text>
               <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Total Users</Text>
             </BlurView>
             <BlurView intensity={16} tint="dark" style={styles.statCard}>
-              <Ionicons name="ticket" size={30} color="#FF006E" />
+              <Ionicons name="ticket" size={30} color="#50C878" />
               <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{stats.today_bets}</Text>
               <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Today's Bets</Text>
             </BlurView>
             <BlurView intensity={16} tint="dark" style={styles.statCard}>
-              <Ionicons name="cash" size={30} color="#9D00FF" />
+              <Ionicons name="cash" size={30} color="#D4AF37" />
               <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{stats.today_bet_amount}</Text>
               <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Today's Amount</Text>
             </BlurView>
             <BlurView intensity={16} tint="dark" style={styles.statCard}>
-              <Ionicons name="hourglass" size={30} color="#00F5FF" />
+              <Ionicons name="hourglass" size={30} color="#FFBF00" />
               <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{stats.pending_deposits}</Text>
               <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Pending Deposits</Text>
             </BlurView>
             <BlurView intensity={16} tint="dark" style={styles.statCard}>
-              <Ionicons name="wallet" size={30} color="#FF006E" />
+              <Ionicons name="wallet" size={30} color="#50C878" />
               <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{stats.pending_withdrawals}</Text>
               <Text style={[styles.statLabel, fontsLoaded && { fontFamily: 'Rajdhani' }]}>Pending Withdrawals</Text>
             </BlurView>
