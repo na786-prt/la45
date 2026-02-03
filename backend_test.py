@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-TRIPLE WIN Backend API Testing Suite
-Tests all backend endpoints for the lottery app
+Backend API Testing for TRIPLE WIN Cyberpunk Mobile App
+Tests the complete wallet deposit/withdrawal flow as specified in the review request.
 """
 
 import requests
 import json
-import base64
 import time
 from datetime import datetime
 
 # Configuration
 BASE_URL = "https://neonlotto.preview.emergentagent.com/api"
-TEST_MOBILE = "9876543210"
-TEST_MPIN = "1234"
+TEST_MOBILE = "1234567890"
+TEST_OTP = "123456"
+TEST_MPIN = "123123"
 ADMIN_USERNAME = "00786"
 ADMIN_PASSWORD = "Thala@567890"
 
