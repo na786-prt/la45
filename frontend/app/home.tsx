@@ -138,6 +138,15 @@ export default function HomeScreen() {
     router.push(`/bet/${game._id}`);
   };
 
+  const handleQuickBet = () => {
+    const openGame = games.find((game) => game.is_betting_open);
+    if (!openGame) {
+      Alert.alert('No Active Bets', 'No betting open at the moment');
+      return;
+    }
+    handleGamePress(openGame);
+  };
+
   if (appControl?.mode === 'maintenance') {
     return (
       <SafeAreaView style={styles.container}>
@@ -216,6 +225,60 @@ export default function HomeScreen() {
               </View>
             </LinearGradient>
           </BlurView>
+        </View>
+
+        {/* Quick Actions */}
+        <View style={styles.quickActionsRow}>
+          <TouchableOpacity
+            style={styles.quickActionCard}
+            onPress={() => router.push('/wallet?action=deposit')}
+          >
+            <BlurView intensity={16} tint="dark" style={styles.quickActionBlur}>
+              <LinearGradient
+                colors={['rgba(0, 245, 255, 0.25)', 'rgba(157, 0, 255, 0.25)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.quickActionGradient}
+              >
+                <Ionicons name="add-circle" size={18} color="#00F5FF" />
+                <Text style={[styles.quickActionText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>ADD</Text>
+              </LinearGradient>
+            </BlurView>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickActionCard}
+            onPress={() => router.push('/wallet?action=withdraw')}
+          >
+            <BlurView intensity={16} tint="dark" style={styles.quickActionBlur}>
+              <LinearGradient
+                colors={['rgba(255, 0, 110, 0.25)', 'rgba(157, 0, 255, 0.25)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.quickActionGradient}
+              >
+                <Ionicons name="arrow-up-circle" size={18} color="#FF006E" />
+                <Text style={[styles.quickActionText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>WITHDRAW</Text>
+              </LinearGradient>
+            </BlurView>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickActionCard}
+            onPress={handleQuickBet}
+          >
+            <BlurView intensity={16} tint="dark" style={styles.quickActionBlur}>
+              <LinearGradient
+                colors={['rgba(157, 0, 255, 0.25)', 'rgba(0, 245, 255, 0.25)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.quickActionGradient}
+              >
+                <Ionicons name="flash" size={18} color="#00F5FF" />
+                <Text style={[styles.quickActionText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>BET NOW</Text>
+              </LinearGradient>
+            </BlurView>
+          </TouchableOpacity>
         </View>
 
         <ScrollView
