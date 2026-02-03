@@ -221,9 +221,9 @@ index 0aeefe3..e69de29 100644
 -------- /dev/null
 -----+++ b/frontend/.env
 -----@@ -0,0 +1,5 @@
------+EXPO_TUNNEL_SUBDOMAIN=neon-lottery
------+EXPO_PACKAGER_HOSTNAME=https://neon-lottery.preview.emergentagent.com
------+EXPO_PUBLIC_BACKEND_URL=https://neon-lottery.preview.emergentagent.com
+-----+EXPO_TUNNEL_SUBDOMAIN=threedraw
+-----+EXPO_PACKAGER_HOSTNAME=https://threedraw.preview.emergentagent.com
+-----+EXPO_PUBLIC_BACKEND_URL=https://threedraw.preview.emergentagent.com
 -----+EXPO_USE_FAST_RESOLVER="1"
 -----+METRO_CACHE_ROOT=/app/frontend/.metro-cache
 -----\ No newline at end of file
@@ -599,7 +599,7 @@ index 0aeefe3..e69de29 100644
 -------------+import json
 -------------+from datetime import datetime
 -------------+
--------------+BASE_URL = "https://neon-lottery.preview.emergentagent.com/api"
+-------------+BASE_URL = "https://threedraw.preview.emergentagent.com/api"
 -------------+
 -------------+def log(message, status="INFO"):
 -------------+    timestamp = datetime.now().strftime("%H:%M:%S")

@@ -24,7 +24,7 @@ import time
 from datetime import datetime
 
 # Configuration - Using exact values from review request
-BASE_URL = "https://neon-lottery.preview.emergentagent.com/api"
+BASE_URL = "https://threedraw.preview.emergentagent.com/api"
 TEST_MOBILE = "9876543210"  # As specified in review request
 TEST_OTP = "123456"
 TEST_MPIN = "123456"  # As specified in review request
