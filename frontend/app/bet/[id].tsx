@@ -4,14 +4,26 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   Alert,
   ScrollView,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../utils/api';
+
+interface CartItem {
+  id: string;
+  betType: string;
+  position: string;
+  numbers: string;
+  quantity: number;
+  betAmount: number;
+  totalAmount: number;
+  potentialWin: number;
+}
 
 export default function BetScreen() {
   const router = useRouter();
