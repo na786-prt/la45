@@ -313,7 +313,7 @@ export default function HomeScreen() {
                 <BlurView intensity={15} tint="dark" style={styles.missionBlur}>
                   <LinearGradient
                     colors={isOpen 
-                      ? ['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']
+                      ? ['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']
                       : ['rgba(50, 50, 50, 0.3)', 'rgba(30, 30, 30, 0.3)']
                     }
                     start={{ x: 0, y: 0 }}
