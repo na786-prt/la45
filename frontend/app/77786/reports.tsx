@@ -138,7 +138,7 @@ export default function AdminReportsScreen() {
 
   const downloadPDF = async () => {
     setDownloading(true);
-    try:
+    try {
       // Generate PDF content as HTML
       let html = `
         <html>
