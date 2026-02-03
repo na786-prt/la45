@@ -45,7 +45,7 @@ export default function BetReceiptScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.emptyState}>
-          <Ionicons name="receipt" size={48} color="#00F5FF" />
+          <Ionicons name="document-text" size={48} color="#00F5FF" />
           <Text style={[styles.emptyTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>NO RECEIPT</Text>
           <Text style={styles.emptyText}>Your bet receipt will appear here after placing bets.</Text>
           <TouchableOpacity style={styles.primaryButton} onPress={() => router.replace('/home')}>
