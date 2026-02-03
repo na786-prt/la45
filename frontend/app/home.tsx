@@ -36,8 +36,8 @@ export default function HomeScreen() {
 
   if (!fontsLoaded) {
     return (
-      <View style={styles.container}>
-        <Text style={{ color: '#DAA520', fontSize: 18 }}>Loading...</Text>
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: '#DAA520', fontSize: 18, fontFamily: 'WorkSans-Regular' }}>Loading...</Text>
       </View>
     );
   }
@@ -117,21 +117,11 @@ export default function HomeScreen() {
     router.push(`/bet/${game._id}`);
   };
 
-  const getGradientColors = (index: number): [string, string] => {
-    const gradients: [string, string][] = [
-      ['#8B5CF6', '#EC4899'], // Purple to Pink
-      ['#6366F1', '#8B5CF6'], // Indigo to Purple
-      ['#A855F7', '#EC4899'], // Purple to Pink
-      ['#7C3AED', '#DB2777'], // Violet to Pink
-    ];
-    return gradients[index % gradients.length];
-  };
-
   if (appControl?.mode === 'maintenance') {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.maintenanceContainer}>
-          <Ionicons name="construct" size={64} color="#FFD700" />
+          <Ionicons name="construct" size={64} color="#DAA520" />
           <Text style={styles.maintenanceTitle}>Under Maintenance</Text>
           <Text style={styles.maintenanceText}>{appControl.message}</Text>
         </View>
@@ -145,69 +135,82 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.menuButton}>
-          <Ionicons name="menu" size={28} color="#fff" />
+          <Ionicons name="menu" size={28} color="#DAA520" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <View style={styles.logoContainer}>
-            <Text style={styles.logo}>Triple Win</Text>
-            <Text style={styles.crown}>👑</Text>
-          </View>
+          <Text style={styles.logo}>TRIPLE WIN</Text>
         </View>
         <TouchableOpacity style={styles.addButton} onPress={() => router.push('/wallet')}>
-          <Text style={styles.addButtonText}>ADD</Text>
+          <Text style={styles.addButtonText}>ADD ₹</Text>
         </TouchableOpacity>
+      </View>
+
+      {/* Balance Card */}
+      <View style={styles.balanceCard}>
+        <View style={styles.balanceContent}>
+          <Text style={styles.balanceLabel}>Available Balance</Text>
+          <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
+        </View>
+        <View style={styles.balanceDiamond}>
+          <Text style={styles.diamondIcon}>◆</Text>
+        </View>
       </View>
 
       <ScrollView
         style={styles.scrollView}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8B5CF6" />}
+        refreshControl={
+          <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={onRefresh} 
+            tintColor="#DAA520" 
+          />
+        }
       >
         {/* Game Cards */}
         {games.map((game, index) => {
-          const [color1, color2] = getGradientColors(index);
           const isOpen = game.is_betting_open;
           const countdown = timers[game._id] || 'Loading...';
           
           return (
             <TouchableOpacity
               key={game._id}
-              style={styles.gameCardWrapper}
+              style={styles.gameCard}
               onPress={() => handleGamePress(game)}
-              activeOpacity={0.9}
+              activeOpacity={0.8}
             >
-              <LinearGradient
-                colors={[color1, color2]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.gameCard}
-              >
-                <View style={styles.gameCardContent}>
-                  <View style={styles.gameInfo}>
-                    <Text style={styles.gameName}>{game.name}</Text>
-                    <Text style={styles.gameResultTime}>Result at {game.result_time}</Text>
-                    
-                    {isOpen && countdown !== 'Betting Closed' && countdown !== 'Result Declared' && (
-                      <View style={styles.countdownContainer}>
-                        <Text style={styles.countdownLabel}>Result in </Text>
-                        <Text style={styles.countdownTime}>{countdown}</Text>
-                      </View>
-                    )}
-                    
-                    {!isOpen && (
-                      <Text style={styles.cutoffText}>Bet Cut-Off {game.cutoff_time}</Text>
-                    )}
-                  </View>
-
-                  <View style={styles.gameStatus}>
-                    <View style={styles.crownContainer}>
-                      <Text style={styles.crownIcon}>👑</Text>
-                    </View>
-                    <View style={[styles.statusBadge, isOpen ? styles.statusOpen : styles.statusClosed]}>
-                      <Text style={styles.statusText}>{isOpen ? 'OPEN' : 'CLOSED'}</Text>
-                    </View>
-                  </View>
+              <View style={styles.gameCardLeft}>
+                <View style={styles.diamondSmall}>
+                  <Text style={styles.diamondIconSmall}>◆</Text>
                 </View>
-              </LinearGradient>
+              </View>
+              
+              <View style={styles.gameCardMain}>
+                <Text style={styles.gameName}>{game.name}</Text>
+                <Text style={styles.gameResultTime}>Result: {game.result_time}</Text>
+                
+                {isOpen && countdown !== 'Betting Closed' && countdown !== 'Result Declared' && (
+                  <View style={styles.countdownContainer}>
+                    <Ionicons name="time-outline" size={14} color="#DAA520" />
+                    <Text style={styles.countdownTime}>{countdown}</Text>
+                  </View>
+                )}
+                
+                {!isOpen && (
+                  <Text style={styles.cutoffText}>Cut-Off: {game.cutoff_time}</Text>
+                )}
+              </View>
+
+              <View style={styles.gameCardRight}>
+                <View style={[styles.statusBadge, isOpen ? styles.statusOpen : styles.statusClosed]}>
+                  <Text style={styles.statusText}>{isOpen ? 'OPEN' : 'CLOSED'}</Text>
+                </View>
+                <Ionicons 
+                  name={isOpen ? "chevron-forward" : "lock-closed"} 
+                  size={20} 
+                  color={isOpen ? "#DAA520" : "#666"} 
+                  style={{ marginTop: 8 }}
+                />
+              </View>
             </TouchableOpacity>
           );
         })}
@@ -218,22 +221,22 @@ export default function HomeScreen() {
       {/* Bottom Navigation */}
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem} onPress={() => {}}>
-          <Ionicons name="home" size={24} color="#EC4899" />
+          <Ionicons name="home" size={24} color="#DAA520" />
           <Text style={styles.navTextActive}>Home</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.navItem} onPress={() => router.push('/my-bets')}>
-          <Ionicons name="game-controller-outline" size={24} color="#999" />
-          <Text style={styles.navText}>Games</Text>
+          <Ionicons name="game-controller-outline" size={24} color="#666" />
+          <Text style={styles.navText}>Bets</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.navItem} onPress={() => router.push('/wallet')}>
-          <Ionicons name="wallet-outline" size={24} color="#999" />
+          <Ionicons name="wallet-outline" size={24} color="#666" />
           <Text style={styles.navText}>Wallet</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.navItem} onPress={() => router.push('/settings')}>
-          <Ionicons name="person-outline" size={24} color="#999" />
+          <Ionicons name="person-outline" size={24} color="#666" />
           <Text style={styles.navText}>More</Text>
         </TouchableOpacity>
       </View>
@@ -245,7 +248,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#0B0B0F',
   },
   safeArea: {
     flex: 1,
@@ -259,11 +262,13 @@ const styles = StyleSheet.create({
   maintenanceTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#fff',
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
     marginTop: 16,
   },
   maintenanceText: {
     fontSize: 16,
+    fontFamily: 'WorkSans-Regular',
     color: '#999',
     marginTop: 8,
     textAlign: 'center',
@@ -273,9 +278,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
+    borderBottomColor: '#DAA520',
+    backgroundColor: '#0B0B0F',
   },
   menuButton: {
     padding: 8,
@@ -284,116 +290,166 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
-  logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   logo: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
-    color: '#FFD700',
-  },
-  crown: {
-    fontSize: 20,
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
+    letterSpacing: 2,
   },
   addButton: {
-    backgroundColor: '#8B5CF6',
-    paddingHorizontal: 20,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#A78BFA',
+    borderColor: '#DAA520',
   },
   addButtonText: {
-    color: '#fff',
-    fontSize: 14,
+    color: '#DAA520',
+    fontSize: 12,
     fontWeight: 'bold',
+    fontFamily: 'WorkSans-Bold',
+    letterSpacing: 1,
+  },
+  balanceCard: {
+    backgroundColor: '#0B0B0F',
+    marginHorizontal: 16,
+    marginVertical: 16,
+    padding: 20,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#DAA520',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  balanceContent: {
+    flex: 1,
+  },
+  balanceLabel: {
+    fontSize: 12,
+    fontFamily: 'WorkSans-Regular',
+    color: '#999',
+    marginBottom: 4,
+    letterSpacing: 0.5,
+  },
+  balanceAmount: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
+    letterSpacing: 1,
+  },
+  balanceDiamond: {
+    width: 48,
+    height: 48,
+    backgroundColor: '#991B1B',
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#DAA520',
+  },
+  diamondIcon: {
+    fontSize: 24,
+    color: '#DAA520',
   },
   scrollView: {
     flex: 1,
   },
-  gameCardWrapper: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
   gameCard: {
-    padding: 20,
-    borderRadius: 16,
-  },
-  gameCardContent: {
+    backgroundColor: '#0B0B0F',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#DAA520',
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
-  gameInfo: {
+  gameCardLeft: {
+    marginRight: 12,
+  },
+  diamondSmall: {
+    width: 40,
+    height: 40,
+    backgroundColor: '#991B1B',
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#DAA520',
+  },
+  diamondIconSmall: {
+    fontSize: 18,
+    color: '#DAA520',
+  },
+  gameCardMain: {
     flex: 1,
   },
   gameName: {
-    fontSize: 28,
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 8,
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
+    marginBottom: 4,
+    letterSpacing: 1,
   },
   gameResultTime: {
-    fontSize: 16,
+    fontSize: 13,
+    fontFamily: 'WorkSans-Regular',
     color: '#fff',
-    opacity: 0.9,
-    marginBottom: 8,
+    marginBottom: 4,
   },
   countdownContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4,
-  },
-  countdownLabel: {
-    fontSize: 14,
-    color: '#fff',
-    opacity: 0.8,
+    gap: 4,
   },
   countdownTime: {
-    fontSize: 18,
+    fontSize: 14,
     fontWeight: 'bold',
-    color: '#fff',
+    fontFamily: 'WorkSans-Bold',
+    color: '#DAA520',
     letterSpacing: 1,
   },
   cutoffText: {
-    fontSize: 14,
-    color: '#FFD700',
+    fontSize: 12,
+    fontFamily: 'WorkSans-Regular',
+    color: '#991B1B',
     marginTop: 4,
   },
-  gameStatus: {
+  gameCardRight: {
     alignItems: 'flex-end',
   },
-  crownContainer: {
-    marginBottom: 12,
-  },
-  crownIcon: {
-    fontSize: 48,
-  },
   statusBadge: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
+    borderWidth: 1,
   },
   statusOpen: {
-    backgroundColor: '#10B981',
+    backgroundColor: 'transparent',
+    borderColor: '#DAA520',
   },
   statusClosed: {
-    backgroundColor: '#6B7280',
+    backgroundColor: 'transparent',
+    borderColor: '#666',
   },
   statusText: {
-    color: '#fff',
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: 'bold',
+    fontFamily: 'WorkSans-Bold',
+    letterSpacing: 1,
   },
   bottomNav: {
     flexDirection: 'row',
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#0B0B0F',
     borderTopWidth: 1,
-    borderTopColor: '#1a1a1a',
+    borderTopColor: '#DAA520',
     paddingBottom: 8,
     paddingTop: 8,
   },
@@ -404,13 +460,14 @@ const styles = StyleSheet.create({
   },
   navText: {
     fontSize: 11,
-    color: '#999',
+    fontFamily: 'WorkSans-Regular',
+    color: '#666',
     marginTop: 4,
   },
   navTextActive: {
     fontSize: 11,
-    color: '#EC4899',
+    fontFamily: 'WorkSans-Bold',
+    color: '#DAA520',
     marginTop: 4,
-    fontWeight: '600',
   },
 });
