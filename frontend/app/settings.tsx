@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -6,55 +6,71 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  Switch,
   TextInput,
-  Modal,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import api from '../utils/api';
 import { useAuthStore } from '../store/authStore';
+import useCustomFonts from '../hooks/useFonts';
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const fontsLoaded = useCustomFonts();
   const { clearSession } = useAuthStore();
-  const [showChangeMPIN, setShowChangeMPIN] = useState(false);
-  const [notifications, setNotifications] = useState(true);
-  const [biometric, setBiometric] = useState(false);
-  
-  // Change MPIN states
-  const [currentMPIN, setCurrentMPIN] = useState('');
-  const [newMPIN, setNewMPIN] = useState('');
-  const [confirmMPIN, setConfirmMPIN] = useState('');
+  const [withdrawType, setWithdrawType] = useState<'upi' | 'bank'>('upi');
+  const [upiId, setUpiId] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [ifscCode, setIfscCode] = useState('');
+  const [accountHolderName, setAccountHolderName] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleChangeMPIN = async () => {
-    if (!currentMPIN || !newMPIN || !confirmMPIN) {
-      Alert.alert('Error', 'Please fill all fields');
+  useEffect(() => {
+    loadSavedDetails();
+  }, []);
+
+  const loadSavedDetails = async () => {
+    try {
+      const response = await api.get('/wallet/saved-details');
+      if (response.data) {
+        setWithdrawType(response.data.withdraw_type || 'upi');
+        setUpiId(response.data.upi_id || '');
+        setAccountNumber(response.data.account_number || '');
+        setIfscCode(response.data.ifsc_code || '');
+        setAccountHolderName(response.data.account_holder_name || '');
+      }
+    } catch (error) {
+      console.error('Failed to load withdrawal details:', error);
+    }
+  };
+
+  const handleSave = async () => {
+    if (withdrawType === 'upi' && !upiId) {
+      Alert.alert('Error', 'Please enter a UPI ID');
       return;
     }
-    
-    if (newMPIN.length !== 4) {
-      Alert.alert('Error', 'New MPIN must be 4 digits');
+    if (withdrawType === 'bank' && (!accountNumber || !ifscCode || !accountHolderName)) {
+      Alert.alert('Error', 'Please fill all bank details');
       return;
     }
-    
-    if (newMPIN !== confirmMPIN) {
-      Alert.alert('Error', 'New MPIN and Confirm MPIN do not match');
-      return;
-    }
-    
+
     setLoading(true);
     try {
-      // TODO: Add API endpoint for change MPIN
-      Alert.alert('Success', 'MPIN changed successfully');
-      setShowChangeMPIN(false);
-      setCurrentMPIN('');
-      setNewMPIN('');
-      setConfirmMPIN('');
+      await api.post('/wallet/save-details', {
+        withdraw_type: withdrawType,
+        upi_id: withdrawType === 'upi' ? upiId : null,
+        account_number: withdrawType === 'bank' ? accountNumber : null,
+        ifsc_code: withdrawType === 'bank' ? ifscCode : null,
+        account_holder_name: withdrawType === 'bank' ? accountHolderName : null,
+      });
+      Alert.alert('Success', 'Withdrawal details saved');
     } catch (error: any) {
-      Alert.alert('Error', 'Failed to change MPIN');
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to save details');
     } finally {
       setLoading(false);
     }
@@ -76,321 +92,194 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+      <LinearGradient
+        colors={['rgba(157, 0, 255, 0.35)', 'rgba(255, 0, 110, 0.35)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.header}
+      >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
         </TouchableOpacity>
-        <Text style={styles.title}>Settings</Text>
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>SETTINGS</Text>
         <View style={styles.placeholder} />
-      </View>
+      </LinearGradient>
 
-      <ScrollView style={styles.content}>
-        {/* Account Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Account</Text>
-          
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => setShowChangeMPIN(true)}
-          >
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="lock-closed" size={22} color="#8B5CF6" />
-              <Text style={styles.menuItemText}>Change MPIN</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
-          </TouchableOpacity>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardView}>
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>/// WITHDRAWAL DETAILS</Text>
+            <BlurView intensity={20} tint="dark" style={styles.card}>
+              <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>WITHDRAWAL TYPE</Text>
+              <View style={styles.typeSelector}>
+                <TouchableOpacity
+                  style={[styles.typeButton, withdrawType === 'upi' && styles.typeButtonActive]}
+                  onPress={() => setWithdrawType('upi')}
+                >
+                  <Text style={[styles.typeText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>UPI</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.typeButton, withdrawType === 'bank' && styles.typeButtonActive]}
+                  onPress={() => setWithdrawType('bank')}
+                >
+                  <Text style={[styles.typeText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>BANK</Text>
+                </TouchableOpacity>
+              </View>
 
-          <View style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="finger-print" size={22} color="#8B5CF6" />
-              <Text style={styles.menuItemText}>Biometric Login</Text>
-            </View>
-            <Switch
-              value={biometric}
-              onValueChange={setBiometric}
-              trackColor={{ false: '#333', true: '#8B5CF6' }}
-              thumbColor={biometric ? '#fff' : '#999'}
-            />
-          </View>
-        </View>
+              {withdrawType === 'upi' ? (
+                <>
+                  <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>UPI ID</Text>
+                  <TextInput
+                    style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                    value={upiId}
+                    onChangeText={setUpiId}
+                    placeholder="yourname@upi"
+                    placeholderTextColor="rgba(0, 245, 255, 0.4)"
+                  />
+                </>
+              ) : (
+                <>
+                  <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>ACCOUNT HOLDER NAME</Text>
+                  <TextInput
+                    style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                    value={accountHolderName}
+                    onChangeText={setAccountHolderName}
+                    placeholder="Full name"
+                    placeholderTextColor="rgba(0, 245, 255, 0.4)"
+                  />
 
-        {/* Notifications Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Notifications</Text>
-          
-          <View style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="notifications" size={22} color="#8B5CF6" />
-              <Text style={styles.menuItemText}>Push Notifications</Text>
-            </View>
-            <Switch
-              value={notifications}
-              onValueChange={setNotifications}
-              trackColor={{ false: '#333', true: '#8B5CF6' }}
-              thumbColor={notifications ? '#fff' : '#999'}
-            />
-          </View>
-        </View>
+                  <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>ACCOUNT NUMBER</Text>
+                  <TextInput
+                    style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                    value={accountNumber}
+                    onChangeText={setAccountNumber}
+                    keyboardType="number-pad"
+                    placeholder="1234567890"
+                    placeholderTextColor="rgba(0, 245, 255, 0.4)"
+                  />
 
-        {/* Support Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Support</Text>
-          
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => router.push('/help')}
-          >
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="help-circle" size={22} color="#8B5CF6" />
-              <Text style={styles.menuItemText}>Help & FAQ</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="chatbubbles" size={22} color="#8B5CF6" />
-              <Text style={styles.menuItemText}>Contact Support</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
-          </TouchableOpacity>
-        </View>
-
-        {/* About Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About</Text>
-          
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="document-text" size={22} color="#8B5CF6" />
-              <Text style={styles.menuItemText}>Terms & Conditions</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="shield-checkmark" size={22} color="#8B5CF6" />
-              <Text style={styles.menuItemText}>Privacy Policy</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
-          </TouchableOpacity>
-
-          <View style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="information-circle" size={22} color="#8B5CF6" />
-              <Text style={styles.menuItemText}>App Version</Text>
-            </View>
-            <Text style={styles.versionText}>1.0.0</Text>
-          </View>
-        </View>
-
-        {/* Logout Button */}
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Ionicons name="log-out" size={22} color="#EF4444" />
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
-
-        <View style={{ height: 50 }} />
-      </ScrollView>
-
-      {/* Change MPIN Modal */}
-      <Modal visible={showChangeMPIN} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Change MPIN</Text>
-              <TouchableOpacity onPress={() => setShowChangeMPIN(false)}>
-                <Ionicons name="close" size={28} color="#fff" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.modalBody}>
-              <Text style={styles.label}>Current MPIN</Text>
-              <TextInput
-                style={styles.input}
-                value={currentMPIN}
-                onChangeText={setCurrentMPIN}
-                keyboardType="number-pad"
-                maxLength={4}
-                secureTextEntry
-                placeholder="Enter current MPIN"
-                placeholderTextColor="#666"
-              />
-
-              <Text style={styles.label}>New MPIN</Text>
-              <TextInput
-                style={styles.input}
-                value={newMPIN}
-                onChangeText={setNewMPIN}
-                keyboardType="number-pad"
-                maxLength={4}
-                secureTextEntry
-                placeholder="Enter new MPIN"
-                placeholderTextColor="#666"
-              />
-
-              <Text style={styles.label}>Confirm New MPIN</Text>
-              <TextInput
-                style={styles.input}
-                value={confirmMPIN}
-                onChangeText={setConfirmMPIN}
-                keyboardType="number-pad"
-                maxLength={4}
-                secureTextEntry
-                placeholder="Re-enter new MPIN"
-                placeholderTextColor="#666"
-              />
+                  <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>IFSC CODE</Text>
+                  <TextInput
+                    style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                    value={ifscCode}
+                    onChangeText={setIfscCode}
+                    placeholder="SBIN0001234"
+                    placeholderTextColor="rgba(0, 245, 255, 0.4)"
+                  />
+                </>
+              )}
 
               <TouchableOpacity
-                style={[styles.submitButton, loading && styles.submitButtonDisabled]}
-                onPress={handleChangeMPIN}
+                style={[styles.saveButton, loading && styles.saveButtonDisabled]}
+                onPress={handleSave}
                 disabled={loading}
               >
-                <Text style={styles.submitButtonText}>
-                  {loading ? 'Changing...' : 'Change MPIN'}
-                </Text>
+                <LinearGradient
+                  colors={['#9D00FF', '#FF006E']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.saveGradient}
+                >
+                  <Text style={[styles.saveText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                    {loading ? 'SAVING...' : 'SAVE DETAILS'}
+                  </Text>
+                </LinearGradient>
               </TouchableOpacity>
-            </View>
+            </BlurView>
           </View>
-        </View>
-      </Modal>
+
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>/// SUPPORT</Text>
+            <TouchableOpacity style={styles.linkCard} onPress={() => router.push('/help')}>
+              <Ionicons name="help-circle-outline" size={22} color="#00F5FF" />
+              <Text style={[styles.linkText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>HELP & FAQ</Text>
+              <Ionicons name="chevron-forward" size={18} color="#00F5FF" />
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <Ionicons name="log-out-outline" size={20} color="#FF006E" />
+            <Text style={[styles.logoutText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>LOGOUT</Text>
+          </TouchableOpacity>
+
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0a0a0a',
-  },
+  container: { flex: 1, backgroundColor: '#0A0E27' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
+    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
   },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  placeholder: {
-    width: 40,
-  },
-  content: {
-    flex: 1,
-  },
-  section: {
-    marginTop: 24,
-    paddingHorizontal: 16,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#999',
-    marginBottom: 12,
-    textTransform: 'uppercase',
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#1a1a1a',
+  backButton: { padding: 8 },
+  title: { fontSize: 20, color: '#FF006E', letterSpacing: 2 },
+  placeholder: { width: 40 },
+  keyboardView: { flex: 1 },
+  content: { flex: 1 },
+  section: { paddingHorizontal: 16, marginTop: 20 },
+  sectionTitle: { fontSize: 13, color: '#FF006E', marginBottom: 12, letterSpacing: 2 },
+  card: {
+    borderRadius: 16,
     padding: 16,
-    borderRadius: 12,
-    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 245, 255, 0.35)',
   },
-  menuItemLeft: {
+  label: { fontSize: 12, color: '#00F5FF', marginTop: 12, marginBottom: 8, letterSpacing: 1 },
+  input: {
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderWidth: 1,
+    borderColor: '#00F5FF',
+    borderRadius: 8,
+    padding: 12,
+    color: '#00F5FF',
+    fontSize: 14,
+  },
+  typeSelector: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  typeButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+  },
+  typeButtonActive: { borderColor: '#00F5FF', backgroundColor: 'rgba(0, 245, 255, 0.1)' },
+  typeText: { fontSize: 12, color: '#00F5FF' },
+  saveButton: { marginTop: 20, borderRadius: 10, overflow: 'hidden' },
+  saveGradient: { paddingVertical: 14, alignItems: 'center' },
+  saveText: { fontSize: 14, color: '#fff', letterSpacing: 1 },
+  saveButtonDisabled: { opacity: 0.6 },
+  linkCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(157, 0, 255, 0.5)',
+    backgroundColor: 'rgba(0,0,0,0.4)',
   },
-  menuItemText: {
-    fontSize: 16,
-    color: '#fff',
-  },
-  versionText: {
-    fontSize: 14,
-    color: '#666',
-  },
+  linkText: { flex: 1, fontSize: 14, color: '#fff' },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1a1a1a',
-    padding: 16,
-    borderRadius: 12,
-    marginHorizontal: 16,
-    marginTop: 32,
     gap: 8,
+    marginTop: 28,
+    marginHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#EF4444',
+    borderColor: 'rgba(255, 0, 110, 0.5)',
+    backgroundColor: 'rgba(255, 0, 110, 0.08)',
   },
-  logoutText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#EF4444',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.9)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: '#1a1a1a',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#333',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  modalBody: {
-    padding: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#fff',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: '#0a0a0a',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#333',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#fff',
-  },
-  submitButton: {
-    backgroundColor: '#8B5CF6',
-    paddingVertical: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 24,
-    marginBottom: 16,
-  },
-  submitButtonDisabled: {
-    opacity: 0.5,
-  },
-  submitButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
+  logoutText: { fontSize: 14, color: '#FF006E', letterSpacing: 1 },
 });
