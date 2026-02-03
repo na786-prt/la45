@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../utils/api';
+import useCustomFonts from '../../hooks/useFonts';
 
 interface CartItem {
   id: string;
@@ -29,6 +30,7 @@ interface CartItem {
 export default function BetScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
+  const fontsLoaded = useCustomFonts();
   const [balance, setBalance] = useState(0);
   const [gameName, setGameName] = useState('');
   const [cutoffTime, setCutoffTime] = useState('');
@@ -45,14 +47,22 @@ export default function BetScreen() {
   const [doubleAC, setDoubleAC] = useState('');
   const [tripleABC, setTripleABC] = useState('');
 
-  // Quantity states - default to 0
-  const [qtySingleA, setQtySingleA] = useState(0);
-  const [qtySingleB, setQtySingleB] = useState(0);
-  const [qtySingleC, setQtySingleC] = useState(0);
-  const [qtyDoubleAB, setQtyDoubleAB] = useState(0);
-  const [qtyDoubleBC, setQtyDoubleBC] = useState(0);
-  const [qtyDoubleAC, setQtyDoubleAC] = useState(0);
-  const [qtyTripleABC, setQtyTripleABC] = useState(0);
+  // Quantity states
+  const [qtySingleA, setQtySingleA] = useState(1);
+  const [qtySingleB, setQtySingleB] = useState(1);
+  const [qtySingleC, setQtySingleC] = useState(1);
+  const [qtyDoubleAB, setQtyDoubleAB] = useState(1);
+  const [qtyDoubleBC, setQtyDoubleBC] = useState(1);
+  const [qtyDoubleAC, setQtyDoubleAC] = useState(1);
+  const [qtyTripleABC, setQtyTripleABC] = useState(1);
+
+  if (!fontsLoaded) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: '#DAA520', fontSize: 18 }}>Loading...</Text>
+      </View>
+    );
+  }
 
   useEffect(() => {
     loadData();
@@ -196,23 +206,22 @@ export default function BetScreen() {
     setQuantity: (val: number) => void,
     maxDigits: number,
     betType: 'single' | 'double' | 'triple',
-    position: string,
-    color: string
+    position: string
   ) => (
     <View style={styles.betCard}>
-      {/* Badge and Label */}
+      {/* Header */}
       <View style={styles.betCardHeader}>
-        <View style={[styles.positionBadge, { backgroundColor: color }]}>
-          <Text style={styles.positionText}>{label}</Text>
+        <View style={styles.labelContainer}>
+          <Text style={styles.positionLabel}>{label}</Text>
+          <Text style={styles.betPayout}>
+            {betType === 'single' ? '₹11 → ₹100' : betType === 'double' ? '₹12 → ₹1K' : '₹22 → ₹10K'}
+          </Text>
         </View>
-        <Text style={styles.betTypeLabel}>
-          {betType === 'single' ? '₹11 → ₹100' : betType === 'double' ? '₹12 → ₹1K' : '₹22 → ₹10K'}
-        </Text>
       </View>
 
-      {/* Big Number Input */}
+      {/* Number Input */}
       <TextInput
-        style={styles.numberInputLarge}
+        style={styles.numberInput}
         value={value}
         onChangeText={(text) => {
           const cleaned = text.replace(/[^0-9]/g, '');
@@ -222,65 +231,46 @@ export default function BetScreen() {
         }}
         keyboardType="number-pad"
         maxLength={maxDigits}
-        placeholder={'Tap to enter ' + '-'.repeat(maxDigits)}
-        placeholderTextColor="#666"
+        placeholder={'-'.repeat(maxDigits)}
+        placeholderTextColor="#555"
       />
 
-      {/* Quantity and Add Button Row */}
+      {/* Footer with Quantity and Add Button */}
       <View style={styles.betCardFooter}>
-        <View style={styles.qtySection}>
+        <View style={styles.qtyContainer}>
           <Text style={styles.qtyLabel}>Qty:</Text>
-          <View style={styles.qtyControlLarge}>
+          <View style={styles.qtyControls}>
             <TouchableOpacity
-              style={styles.qtyButtonLarge}
+              style={styles.qtyButton}
               onPress={() => {
-                if (quantity > 0) setQuantity(quantity - 1);
+                if (quantity > 1) setQuantity(quantity - 1);
               }}
             >
-              <Ionicons name="remove" size={20} color="#fff" />
+              <Ionicons name="remove" size={16} color="#DAA520" />
             </TouchableOpacity>
             
-            <TextInput
-              style={styles.qtyInputLarge}
-              value={quantity === 0 ? '' : quantity.toString()}
-              onChangeText={(text) => {
-                const num = parseInt(text.replace(/[^0-9]/g, '')) || 0;
-                if (num >= 0 && num <= 100) {
-                  setQuantity(num);
-                }
-              }}
-              keyboardType="number-pad"
-              maxLength={3}
-              placeholder="0"
-              placeholderTextColor="#666"
-            />
+            <Text style={styles.qtyValue}>{quantity}</Text>
             
             <TouchableOpacity
-              style={styles.qtyButtonLarge}
+              style={styles.qtyButton}
               onPress={() => {
                 if (quantity < 100) setQuantity(quantity + 1);
               }}
             >
-              <Ionicons name="add" size={20} color="#fff" />
+              <Ionicons name="add" size={16} color="#DAA520" />
             </TouchableOpacity>
           </View>
         </View>
 
         <TouchableOpacity
-          style={[styles.addButtonLarge, quantity === 0 && styles.addButtonDisabled]}
+          style={styles.addButton}
           onPress={() => {
-            if (quantity === 0) {
-              Alert.alert('Select Quantity', 'Please select quantity first');
-              return;
-            }
             addToCart(position, betType, value, quantity);
             setValue('');
-            setQuantity(0);
+            setQuantity(1);
           }}
-          disabled={quantity === 0}
         >
-          <Ionicons name="add-circle" size={20} color="#fff" />
-          <Text style={styles.addButtonTextLarge}>Add to Cart</Text>
+          <Text style={styles.addButtonText}>ADD TO CART</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -293,18 +283,23 @@ export default function BetScreen() {
         style={{ flex: 1 }}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
+        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#fff" />
+            <Ionicons name="arrow-back" size={24} color="#DAA520" />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
             <Text style={styles.title}>{gameName}</Text>
-            <Text style={styles.timer}>⏱ {timeRemaining || 'Loading...'}</Text>
+            <View style={styles.timerContainer}>
+              <Ionicons name="time-outline" size={14} color="#DAA520" />
+              <Text style={styles.timer}>{timeRemaining || 'Loading...'}</Text>
+            </View>
           </View>
           <View style={styles.placeholder} />
         </View>
 
         <ScrollView style={styles.scrollView}>
+          {/* Balance Card */}
           <View style={styles.balanceCard}>
             <Text style={styles.balanceLabel}>Balance</Text>
             <Text style={styles.balanceAmount}>₹{balance.toFixed(2)}</Text>
@@ -314,35 +309,32 @@ export default function BetScreen() {
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>SINGLE DIGIT</Text>
-              <Text style={styles.sectionPayout}>₹11 → ₹100</Text>
             </View>
-            {renderBetRow('A', singleA, setSingleA, qtySingleA, setQtySingleA, 1, 'single', 'singleA', '#8B5CF6')}
-            {renderBetRow('B', singleB, setSingleB, qtySingleB, setQtySingleB, 1, 'single', 'singleB', '#A78BFA')}
-            {renderBetRow('C', singleC, setSingleC, qtySingleC, setQtySingleC, 1, 'single', 'singleC', '#C4B5FD')}
+            {renderBetRow('A', singleA, setSingleA, qtySingleA, setQtySingleA, 1, 'single', 'singleA')}
+            {renderBetRow('B', singleB, setSingleB, qtySingleB, setQtySingleB, 1, 'single', 'singleB')}
+            {renderBetRow('C', singleC, setSingleC, qtySingleC, setQtySingleC, 1, 'single', 'singleC')}
           </View>
 
           {/* DOUBLE DIGIT */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>DOUBLE DIGIT</Text>
-              <Text style={styles.sectionPayout}>₹12 → ₹1,000</Text>
             </View>
-            {renderBetRow('AB', doubleAB, setDoubleAB, qtyDoubleAB, setQtyDoubleAB, 2, 'double', 'doubleAB', '#8B5CF6')}
-            {renderBetRow('BC', doubleBC, setDoubleBC, qtyDoubleBC, setQtyDoubleBC, 2, 'double', 'doubleBC', '#A78BFA')}
-            {renderBetRow('AC', doubleAC, setDoubleAC, qtyDoubleAC, setQtyDoubleAC, 2, 'double', 'doubleAC', '#C4B5FD')}
+            {renderBetRow('AB', doubleAB, setDoubleAB, qtyDoubleAB, setQtyDoubleAB, 2, 'double', 'doubleAB')}
+            {renderBetRow('BC', doubleBC, setDoubleBC, qtyDoubleBC, setQtyDoubleBC, 2, 'double', 'doubleBC')}
+            {renderBetRow('AC', doubleAC, setDoubleAC, qtyDoubleAC, setQtyDoubleAC, 2, 'double', 'doubleAC')}
           </View>
 
           {/* TRIPLE DIGIT */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>TRIPLE DIGIT</Text>
-              <Text style={styles.sectionPayout}>₹22 → ₹10,000</Text>
             </View>
-            <Text style={styles.sectionNote}>+ BC match: ₹500</Text>
-            {renderBetRow('ABC', tripleABC, setTripleABC, qtyTripleABC, setQtyTripleABC, 3, 'triple', 'tripleABC', '#FFD700')}
+            <Text style={styles.sectionNote}>+ BC match: ₹500 bonus</Text>
+            {renderBetRow('ABC', tripleABC, setTripleABC, qtyTripleABC, setQtyTripleABC, 3, 'triple', 'tripleABC')}
           </View>
 
-          <View style={{ height: 100 }} />
+          <View style={{ height: cart.length > 0 ? 180 : 60 }} />
         </ScrollView>
 
         {/* Cart Footer */}
@@ -351,21 +343,28 @@ export default function BetScreen() {
             <ScrollView horizontal style={styles.cartItems} showsHorizontalScrollIndicator={false}>
               {cart.map((item) => (
                 <View key={item.id} style={styles.cartItem}>
-                  <Text style={styles.cartItemText}>{item.position.toUpperCase()}: {item.numbers} x{item.quantity}</Text>
+                  <Text style={styles.cartItemText}>
+                    {item.position.toUpperCase()}: {item.numbers} x{item.quantity}
+                  </Text>
                   <TouchableOpacity onPress={() => removeFromCart(item.id)}>
-                    <Ionicons name="close-circle" size={20} color="#EF4444" />
+                    <Ionicons name="close-circle" size={18} color="#991B1B" />
                   </TouchableOpacity>
                 </View>
               ))}
             </ScrollView>
             <View style={styles.cartSummary}>
-              <Text style={styles.cartTotal}>{cart.length} bet(s) | Total: ₹{totalCartAmount}</Text>
+              <View>
+                <Text style={styles.cartTotal}>{cart.length} bet(s)</Text>
+                <Text style={styles.cartTotalAmount}>₹{totalCartAmount}</Text>
+              </View>
               <TouchableOpacity
                 style={[styles.placeAllButton, loading && styles.placeAllButtonDisabled]}
                 onPress={placeAllBets}
                 disabled={loading}
               >
-                <Text style={styles.placeAllButtonText}>{loading ? 'Placing...' : 'Place All Bets'}</Text>
+                <Text style={styles.placeAllButtonText}>
+                  {loading ? 'PLACING...' : 'PLACE ALL BETS'}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -378,7 +377,7 @@ export default function BetScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#0B0B0F',
   },
   header: {
     flexDirection: 'row',
@@ -386,7 +385,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#333',
+    borderBottomColor: '#DAA520',
   },
   backButton: {
     padding: 8,
@@ -398,12 +397,21 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#FFD700',
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
+    letterSpacing: 1,
+  },
+  timerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
   },
   timer: {
-    fontSize: 14,
-    color: '#8B5CF6',
-    marginTop: 4,
+    fontSize: 13,
+    fontFamily: 'WorkSans-Bold',
+    color: '#DAA520',
+    letterSpacing: 0.5,
   },
   placeholder: {
     width: 40,
@@ -412,164 +420,153 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   balanceCard: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#0B0B0F',
     margin: 16,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#DAA520',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   balanceLabel: {
-    fontSize: 14,
+    fontSize: 12,
+    fontFamily: 'WorkSans-Regular',
     color: '#999',
   },
   balanceAmount: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFD700',
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
+    letterSpacing: 1,
   },
   section: {
     marginBottom: 24,
     paddingHorizontal: 16,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  sectionPayout: {
     fontSize: 14,
-    color: '#10B981',
-    fontWeight: '600',
+    fontWeight: 'bold',
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
+    letterSpacing: 1.5,
   },
   sectionNote: {
-    fontSize: 12,
-    color: '#F59E0B',
+    fontSize: 11,
+    fontFamily: 'WorkSans-Regular',
+    color: '#991B1B',
     marginBottom: 12,
   },
   betCard: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 16,
+    backgroundColor: '#0B0B0F',
+    borderRadius: 4,
     padding: 16,
-    marginBottom: 16,
+    marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: '#DAA520',
   },
   betCardHeader: {
+    marginBottom: 12,
+  },
+  labelContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  positionBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  positionText: {
+  positionLabel: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
+    letterSpacing: 2,
   },
-  betTypeLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#10B981',
+  betPayout: {
+    fontSize: 12,
+    fontFamily: 'WorkSans-Bold',
+    color: '#999',
   },
-  numberInputLarge: {
-    backgroundColor: '#0a0a0a',
-    paddingVertical: 20,
+  numberInput: {
+    backgroundColor: '#000',
+    paddingVertical: 16,
     paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 3,
-    borderColor: '#8B5CF6',
-    fontSize: 32,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#DAA520',
+    fontSize: 28,
     fontWeight: 'bold',
-    color: '#FFD700',
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
     textAlign: 'center',
     letterSpacing: 8,
-    marginBottom: 16,
-    minHeight: 72,
+    marginBottom: 12,
   },
   betCardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'space-between',
   },
-  qtySection: {
+  qtyContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   qtyLabel: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 12,
+    fontFamily: 'WorkSans-Bold',
     color: '#999',
   },
-  qtyControlLarge: {
+  qtyControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0a0a0a',
-    borderRadius: 8,
+    backgroundColor: '#000',
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#DAA520',
     paddingHorizontal: 4,
     paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: '#8B5CF6',
-    gap: 4,
   },
-  qtyButtonLarge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#8B5CF6',
+  qtyButton: {
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtyInputLarge: {
+  qtyValue: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#FFD700',
+    fontFamily: 'WorkSans-Bold',
+    color: '#DAA520',
+    minWidth: 32,
     textAlign: 'center',
-    paddingHorizontal: 4,
-    minWidth: 40,
-    maxWidth: 50,
   },
-  addButtonLarge: {
-    flexDirection: 'row',
-    backgroundColor: '#8B5CF6',
-    paddingVertical: 12,
+  addButton: {
+    backgroundColor: 'transparent',
+    paddingVertical: 10,
     paddingHorizontal: 20,
-    borderRadius: 12,
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 52,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#DAA520',
   },
-  addButtonDisabled: {
-    backgroundColor: '#555',
-    opacity: 0.5,
-  },
-  addButtonTextLarge: {
-    fontSize: 15,
+  addButtonText: {
+    fontSize: 12,
     fontWeight: 'bold',
-    color: '#fff',
+    fontFamily: 'WorkSans-Bold',
+    color: '#DAA520',
+    letterSpacing: 1,
   },
   cartFooter: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#1a1a1a',
-    borderTopWidth: 2,
-    borderTopColor: '#FFD700',
+    backgroundColor: '#0B0B0F',
+    borderTopWidth: 1,
+    borderTopColor: '#DAA520',
     paddingTop: 8,
   },
   cartItems: {
@@ -579,16 +576,19 @@ const styles = StyleSheet.create({
   cartItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#000',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 4,
     marginRight: 8,
     gap: 8,
+    borderWidth: 1,
+    borderColor: '#DAA520',
   },
   cartItemText: {
-    fontSize: 12,
-    color: '#fff',
+    fontSize: 11,
+    fontFamily: 'WorkSans-Regular',
+    color: '#DAA520',
   },
   cartSummary: {
     flexDirection: 'row',
@@ -597,22 +597,31 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   cartTotal: {
-    fontSize: 14,
+    fontSize: 11,
+    fontFamily: 'WorkSans-Regular',
+    color: '#999',
+  },
+  cartTotalAmount: {
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#FFD700',
+    fontFamily: 'Anton-Regular',
+    color: '#DAA520',
+    letterSpacing: 1,
   },
   placeAllButton: {
-    backgroundColor: '#FFD700',
+    backgroundColor: '#DAA520',
     paddingVertical: 12,
     paddingHorizontal: 24,
-    borderRadius: 8,
+    borderRadius: 4,
   },
   placeAllButtonDisabled: {
     opacity: 0.5,
   },
   placeAllButtonText: {
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: 'bold',
-    color: '#0a0a0a',
+    fontFamily: 'Anton-Regular',
+    color: '#0B0B0F',
+    letterSpacing: 1,
   },
 });
