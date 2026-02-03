@@ -133,13 +133,13 @@ export default function AdminDashboard() {
             onPress={() => router.push('/77786/games')}
           >
             <View style={styles.actionIcon}>
-              <Ionicons name="game-controller" size={22} color="#9D00FF" />
+              <Ionicons name="game-controller" size={22} color="#D4AF37" />
             </View>
             <View style={styles.actionContent}>
               <Text style={[styles.actionTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Manage Games</Text>
               <Text style={styles.actionDesc}>Add/Edit lottery games</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#00F5FF" />
+            <Ionicons name="chevron-forward" size={20} color="#FFD700" />
           </TouchableOpacity>
 
           <TouchableOpacity
