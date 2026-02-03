@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,16 +9,21 @@ import {
   Platform,
   ScrollView,
   Alert,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import api from '../utils/api';
 import { useAuthStore } from '../store/authStore';
+import useCustomFonts from '../hooks/useFonts';
 
 export default function AuthScreen() {
   const router = useRouter();
   const { loadSession, setSession, isAuthenticated } = useAuthStore();
+  const fontsLoaded = useCustomFonts();
   
   const [step, setStep] = useState<'phone' | 'otp' | 'create-mpin' | 'login-mpin'>('phone');
   const [mobile, setMobile] = useState('');
@@ -26,6 +31,19 @@ export default function AuthScreen() {
   const [mpin, setMpin] = useState('');
   const [confirmMpin, setConfirmMpin] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const glowAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, { toValue: 1, duration: 2000, useNativeDriver: false }),
+        Animated.timing(glowAnim, { toValue: 0, duration: 2000, useNativeDriver: false }),
+      ])
+    ).start();
+  }, []);
+
+  const glowIntensity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] });
 
   useEffect(() => {
     loadSession().then(() => {
@@ -64,7 +82,8 @@ export default function AuthScreen() {
     setLoading(true);
     try {
       const response = await api.post('/auth/verify-otp', { mobile, otp });
-      if (response.data.success) {
+      if (response.data.access_token) {
+        setSession(mobile, response.data.access_token);
         if (response.data.has_mpin) {
           setStep('login-mpin');
         } else {
@@ -72,15 +91,15 @@ export default function AuthScreen() {
         }
       }
     } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.detail || 'Invalid OTP');
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to verify OTP');
     } finally {
       setLoading(false);
     }
   };
 
   const handleCreateMPIN = async () => {
-    if (mpin.length !== 4) {
-      Alert.alert('Error', 'MPIN must be 4 digits');
+    if (mpin.length !== 6) {
+      Alert.alert('Error', 'MPIN must be 6 digits');
       return;
     }
     if (mpin !== confirmMpin) {
@@ -90,11 +109,9 @@ export default function AuthScreen() {
     
     setLoading(true);
     try {
-      const response = await api.post('/auth/create-mpin', { mobile, mpin });
-      if (response.data.success) {
-        await setSession(response.data.session_token, false);
-        router.replace('/home');
-      }
+      await api.post('/auth/create-mpin', { mpin });
+      Alert.alert('Success', 'MPIN created successfully');
+      router.replace('/home');
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to create MPIN');
     } finally {
@@ -103,20 +120,20 @@ export default function AuthScreen() {
   };
 
   const handleLoginMPIN = async () => {
-    if (mpin.length !== 4) {
-      Alert.alert('Error', 'MPIN must be 4 digits');
+    if (mpin.length !== 6) {
+      Alert.alert('Error', 'MPIN must be 6 digits');
       return;
     }
     
     setLoading(true);
     try {
       const response = await api.post('/auth/login-mpin', { mobile, mpin });
-      if (response.data.success) {
-        await setSession(response.data.session_token, response.data.is_admin);
+      if (response.data.access_token) {
+        setSession(mobile, response.data.access_token);
         router.replace('/home');
       }
     } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.detail || 'Invalid MPIN');
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to login');
     } finally {
       setLoading(false);
     }
@@ -126,131 +143,234 @@ export default function AuthScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
+        style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <View style={styles.header}>
-            <Text style={styles.logo}>TRIPLE WIN</Text>
-            <Text style={styles.tagline}>Real Money Lottery</Text>
-          </View>
-
-          {step === 'phone' && (
-            <View style={styles.form}>
-              <Text style={styles.label}>Enter Mobile Number</Text>
-              <View style={styles.inputContainer}>
-                <Text style={styles.prefix}>+91</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Mobile Number"
-                  placeholderTextColor="#666"
-                  value={mobile}
-                  onChangeText={setMobile}
-                  keyboardType="phone-pad"
-                  maxLength={10}
-                />
-              </View>
-              <TouchableOpacity
-                style={[styles.button, loading && styles.buttonDisabled]}
-                onPress={handleSendOTP}
-                disabled={loading}
-              >
-                <Text style={styles.buttonText}>{loading ? 'Sending...' : 'Send OTP'}</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {step === 'otp' && (
-            <View style={styles.form}>
-              <Text style={styles.label}>Enter OTP</Text>
-              <Text style={styles.hint}>Sent to +91 {mobile}</Text>
-              <TextInput
-                style={styles.inputFull}
-                placeholder="6-digit OTP"
-                placeholderTextColor="#666"
-                value={otp}
-                onChangeText={setOtp}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-              <TouchableOpacity
-                style={[styles.button, loading && styles.buttonDisabled]}
-                onPress={handleVerifyOTP}
-                disabled={loading}
-              >
-                <Text style={styles.buttonText}>{loading ? 'Verifying...' : 'Verify OTP'}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setStep('phone')} style={styles.backButton}>
-                <Text style={styles.backText}>Change Number</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {step === 'create-mpin' && (
-            <View style={styles.form}>
-              <Text style={styles.label}>Create 4-digit MPIN</Text>
-              <TextInput
-                style={styles.inputFull}
-                placeholder="Enter MPIN"
-                placeholderTextColor="#666"
-                value={mpin}
-                onChangeText={setMpin}
-                keyboardType="number-pad"
-                maxLength={4}
-                secureTextEntry
-              />
-              <TextInput
-                style={styles.inputFull}
-                placeholder="Confirm MPIN"
-                placeholderTextColor="#666"
-                value={confirmMpin}
-                onChangeText={setConfirmMpin}
-                keyboardType="number-pad"
-                maxLength={4}
-                secureTextEntry
-              />
-              <TouchableOpacity
-                style={[styles.button, loading && styles.buttonDisabled]}
-                onPress={handleCreateMPIN}
-                disabled={loading}
-              >
-                <Text style={styles.buttonText}>{loading ? 'Creating...' : 'Create MPIN'}</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {step === 'login-mpin' && (
-            <View style={styles.form}>
-              <Text style={styles.label}>Enter MPIN</Text>
-              <Text style={styles.hint}>+91 {mobile}</Text>
-              <TextInput
-                style={styles.inputFull}
-                placeholder="4-digit MPIN"
-                placeholderTextColor="#666"
-                value={mpin}
-                onChangeText={setMpin}
-                keyboardType="number-pad"
-                maxLength={4}
-                secureTextEntry
-              />
-              <TouchableOpacity
-                style={[styles.button, loading && styles.buttonDisabled]}
-                onPress={handleLoginMPIN}
-                disabled={loading}
-              >
-                <Text style={styles.buttonText}>{loading ? 'Logging in...' : 'Login'}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setStep('phone')} style={styles.backButton}>
-                <Text style={styles.backText}>Change Number</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          <View style={styles.disclaimer}>
-            <Ionicons name="information-circle-outline" size={16} color="#999" />
-            <Text style={styles.disclaimerText}>
-              Not affiliated with government lottery. Results based on publicly available outcomes. Play responsibly.
+          {/* Cyberpunk Header */}
+          <Animated.View style={[styles.logoContainer, { opacity: glowIntensity }]}>
+            <Text style={[styles.logo, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+              TRIPLE WIN
             </Text>
-          </View>
+            <Text style={[styles.tagline, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+              /// AUTHORIZATION PROTOCOL
+            </Text>
+          </Animated.View>
+
+          {/* Phone Number Step */}
+          {step === 'phone' && (
+            <View style={styles.formCard}>
+              <BlurView intensity={20} tint="dark" style={styles.blur}>
+                <LinearGradient
+                  colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+                  style={styles.gradient}
+                >
+                  <Text style={[styles.stepTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                    [STEP 1] MOBILE
+                  </Text>
+                  <Text style={[styles.stepDesc, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                    Enter your registered mobile number
+                  </Text>
+                  
+                  <Animated.View style={{ opacity: glowIntensity }}>
+                    <TextInput
+                      style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron' }]}
+                      value={mobile}
+                      onChangeText={setMobile}
+                      placeholder="10-digit mobile"
+                      placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      keyboardType="phone-pad"
+                      maxLength={10}
+                    />
+                  </Animated.View>
+
+                  <TouchableOpacity
+                    style={styles.button}
+                    onPress={handleSendOTP}
+                    disabled={loading}
+                  >
+                    <LinearGradient
+                      colors={['#9D00FF', '#FF006E']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.buttonGradient}
+                    >
+                      <Text style={[styles.buttonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                        {loading ? 'SENDING...' : 'SEND OTP'}
+                      </Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </LinearGradient>
+              </BlurView>
+            </View>
+          )}
+
+          {/* OTP Step */}
+          {step === 'otp' && (
+            <View style={styles.formCard}>
+              <BlurView intensity={20} tint="dark" style={styles.blur}>
+                <LinearGradient
+                  colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+                  style={styles.gradient}
+                >
+                  <Text style={[styles.stepTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                    [STEP 2] OTP
+                  </Text>
+                  <Text style={[styles.stepDesc, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                    Enter the 6-digit OTP sent to {mobile}
+                  </Text>
+                  
+                  <Animated.View style={{ opacity: glowIntensity }}>
+                    <TextInput
+                      style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}
+                      value={otp}
+                      onChangeText={setOtp}
+                      placeholder="_ _ _ _ _ _"
+                      placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                    />
+                  </Animated.View>
+
+                  <TouchableOpacity
+                    style={styles.button}
+                    onPress={handleVerifyOTP}
+                    disabled={loading}
+                  >
+                    <LinearGradient
+                      colors={['#9D00FF', '#FF006E']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.buttonGradient}
+                    >
+                      <Text style={[styles.buttonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                        {loading ? 'VERIFYING...' : 'VERIFY OTP'}
+                      </Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity onPress={() => setStep('phone')} style={styles.backButton}>
+                    <Text style={[styles.backText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      ← BACK
+                    </Text>
+                  </TouchableOpacity>
+                </LinearGradient>
+              </BlurView>
+            </View>
+          )}
+
+          {/* Create MPIN Step */}
+          {step === 'create-mpin' && (
+            <View style={styles.formCard}>
+              <BlurView intensity={20} tint="dark" style={styles.blur}>
+                <LinearGradient
+                  colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+                  style={styles.gradient}
+                >
+                  <Text style={[styles.stepTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                    [STEP 3] CREATE MPIN
+                  </Text>
+                  <Text style={[styles.stepDesc, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                    Set a 6-digit MPIN for quick login
+                  </Text>
+                  
+                  <Animated.View style={{ opacity: glowIntensity }}>
+                    <TextInput
+                      style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}
+                      value={mpin}
+                      onChangeText={setMpin}
+                      placeholder="Enter MPIN"
+                      placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      secureTextEntry
+                    />
+                    <TextInput
+                      style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}
+                      value={confirmMpin}
+                      onChangeText={setConfirmMpin}
+                      placeholder="Confirm MPIN"
+                      placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      secureTextEntry
+                    />
+                  </Animated.View>
+
+                  <TouchableOpacity
+                    style={styles.button}
+                    onPress={handleCreateMPIN}
+                    disabled={loading}
+                  >
+                    <LinearGradient
+                      colors={['#9D00FF', '#FF006E']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.buttonGradient}
+                    >
+                      <Text style={[styles.buttonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                        {loading ? 'CREATING...' : 'CREATE MPIN'}
+                      </Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </LinearGradient>
+              </BlurView>
+            </View>
+          )}
+
+          {/* Login MPIN Step */}
+          {step === 'login-mpin' && (
+            <View style={styles.formCard}>
+              <BlurView intensity={20} tint="dark" style={styles.blur}>
+                <LinearGradient
+                  colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+                  style={styles.gradient}
+                >
+                  <Text style={[styles.stepTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                    [LOGIN] MPIN
+                  </Text>
+                  <Text style={[styles.stepDesc, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                    Enter your 6-digit MPIN
+                  </Text>
+                  
+                  <Animated.View style={{ opacity: glowIntensity }}>
+                    <TextInput
+                      style={[styles.input, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}
+                      value={mpin}
+                      onChangeText={setMpin}
+                      placeholder="_ _ _ _ _ _"
+                      placeholderTextColor="rgba(0, 245, 255, 0.3)"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      secureTextEntry
+                    />
+                  </Animated.View>
+
+                  <TouchableOpacity
+                    style={styles.button}
+                    onPress={handleLoginMPIN}
+                    disabled={loading}
+                  >
+                    <LinearGradient
+                      colors={['#9D00FF', '#FF006E']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.buttonGradient}
+                    >
+                      <Text style={[styles.buttonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                        {loading ? 'LOGGING IN...' : 'LOGIN'}
+                      </Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity onPress={() => setStep('phone')} style={styles.backButton}>
+                    <Text style={[styles.backText, fontsLoaded && { fontFamily: 'Orbitron' }]}>
+                      ← USE DIFFERENT NUMBER
+                    </Text>
+                  </TouchableOpacity>
+                </LinearGradient>
+              </BlurView>
+            </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -260,108 +380,95 @@ export default function AuthScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
-  },
-  keyboardView: {
-    flex: 1,
+    backgroundColor: '#0A0E27',
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
+    padding: 16,
   },
-  header: {
+  logoContainer: {
     alignItems: 'center',
     marginBottom: 48,
   },
   logo: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: '#FFD700',
+    color: '#FF006E',
+    letterSpacing: 4,
+    textShadowColor: '#FF006E',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
     marginBottom: 8,
   },
   tagline: {
-    fontSize: 16,
-    color: '#8B5CF6',
-    fontWeight: '600',
+    fontSize: 12,
+    color: '#00F5FF',
+    letterSpacing: 2,
   },
-  form: {
-    gap: 16,
+  formCard: {
+    borderRadius: 16,
+    overflow: 'hidden',
   },
-  label: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#fff',
-    marginBottom: 8,
-  },
-  hint: {
-    fontSize: 14,
-    color: '#999',
-    marginBottom: 8,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1a1a1a',
-    borderRadius: 12,
+  blur: {
+    borderRadius: 16,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#333',
-    paddingHorizontal: 16,
+    borderColor: 'rgba(157, 0, 255, 0.5)',
   },
-  prefix: {
-    fontSize: 16,
-    color: '#fff',
-    marginRight: 8,
+  gradient: {
+    padding: 24,
+  },
+  stepTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FF006E',
+    letterSpacing: 2,
+    marginBottom: 8,
+  },
+  stepDesc: {
+    fontSize: 13,
+    color: '#00F5FF',
+    marginBottom: 24,
   },
   input: {
-    flex: 1,
-    fontSize: 16,
-    color: '#fff',
-    paddingVertical: 16,
-  },
-  inputFull: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#333',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    fontSize: 16,
-    color: '#fff',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderWidth: 2,
+    borderColor: '#00F5FF',
+    borderRadius: 8,
+    padding: 16,
+    fontSize: 18,
+    color: '#00F5FF',
+    marginBottom: 16,
+    textAlign: 'center',
+    letterSpacing: 4,
+    shadowColor: '#00F5FF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 10,
   },
   button: {
-    backgroundColor: '#8B5CF6',
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
+    borderRadius: 8,
+    overflow: 'hidden',
     marginTop: 8,
   },
-  buttonDisabled: {
-    opacity: 0.5,
+  buttonGradient: {
+    paddingVertical: 16,
+    alignItems: 'center',
   },
   buttonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
     color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
+    letterSpacing: 2,
   },
   backButton: {
-    alignItems: 'center',
     marginTop: 16,
+    alignItems: 'center',
   },
   backText: {
-    color: '#8B5CF6',
-    fontSize: 14,
-  },
-  disclaimer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: 32,
-    gap: 8,
-  },
-  disclaimerText: {
-    flex: 1,
     fontSize: 12,
-    color: '#999',
-    lineHeight: 18,
+    color: '#666',
+    letterSpacing: 1,
   },
 });
