@@ -1,7 +1,21 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for TRIPLE WIN Cyberpunk Mobile App
-Tests the complete wallet deposit/withdrawal flow as specified in the review request.
+Comprehensive Backend API Testing for TRIPLE WIN Cyberpunk Mobile App
+Tests all backend endpoints as specified in the review request:
+- POST /api/auth/send-otp (with mobile: "9876543210")
+- POST /api/auth/verify-otp (with mobile: "9876543210", otp: "123456")
+- POST /api/auth/login-mpin (with mobile: "9876543210", mpin: "123456")
+- GET /api/games/active
+- GET /api/wallet/balance (with auth token)
+- GET /api/wallet/transactions (with auth token)
+- GET /api/wallet/pending-requests (with auth token)
+- GET /api/results/history
+- GET /api/app-control
+- POST /api/auth/admin-login (username: "00786", password: "Thala@567890")
+- GET /api/admin/dashboard (with admin token)
+- GET /api/admin/users (with admin token)
+- GET /api/admin/reports/bets (with admin token)
+- GET /api/admin/games (with admin token)
 """
 
 import requests
@@ -9,11 +23,11 @@ import json
 import time
 from datetime import datetime
 
-# Configuration
+# Configuration - Using exact values from review request
 BASE_URL = "https://neon-lottery.preview.emergentagent.com/api"
-TEST_MOBILE = "1234567890"
+TEST_MOBILE = "9876543210"  # As specified in review request
 TEST_OTP = "123456"
-TEST_MPIN = "123123"
+TEST_MPIN = "123456"  # As specified in review request
 ADMIN_USERNAME = "00786"
 ADMIN_PASSWORD = "Thala@567890"
 
