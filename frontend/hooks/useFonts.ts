@@ -10,6 +10,8 @@ export default function useCustomFonts() {
         await Font.loadAsync({
           'Orbitron': require('../assets/fonts/Orbitron.ttf'),
           'Orbitron-Bold': require('../assets/fonts/Orbitron-Bold.ttf'),
+          'Rajdhani': require('../assets/fonts/Rajdhani.ttf'),
+          'Rajdhani-Bold': require('../assets/fonts/Rajdhani-Bold.ttf'),
         });
         setFontsLoaded(true);
       } catch (error) {
