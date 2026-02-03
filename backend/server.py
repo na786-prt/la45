@@ -68,6 +68,7 @@ class PlaceBetRequest(BaseModel):
     lottery_id: str
     bet_type: str  # 'single', 'double', 'triple'
     numbers: str  # '5', '34', '834'
+    quantity: Optional[int] = 1  # Quantity multiplier
 
 # Admin Models
 class EnterResultRequest(BaseModel):
