@@ -35,32 +35,6 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [appControl, setAppControl] = useState<any>(null);
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
-  
-  // Neon breathing animation
-  const glowAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    // Start breathing animation
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowAnim, {
-          toValue: 1,
-          duration: 2000,
-          useNativeDriver: false,
-        }),
-        Animated.timing(glowAnim, {
-          toValue: 0,
-          duration: 2000,
-          useNativeDriver: false,
-        }),
-      ])
-    ).start();
-  }, []);
-
-  const glowIntensity = glowAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.6, 1],
-  });
 
   useEffect(() => {
     loadData();
