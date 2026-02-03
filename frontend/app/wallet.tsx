@@ -380,24 +380,45 @@ export default function WalletScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Pending Requests */}
+        {/* Pending Requests with Timeline */}
         {(pendingRequests.deposits.length > 0 || pendingRequests.withdrawals.length > 0) && (
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
-              /// PENDING REQUESTS
-            </Text>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                /// PENDING REQUESTS
+              </Text>
+              <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
+                <View style={styles.liveBadge}>
+                  <View style={styles.liveDot} />
+                  <Text style={styles.liveText}>LIVE</Text>
+                </View>
+              </Animated.View>
+            </View>
             {pendingRequests.deposits.map((req: any) => (
               <View key={req._id} style={styles.requestCard}>
                 <BlurView intensity={15} tint="dark" style={styles.requestBlur}>
-                  <View style={styles.requestContent}>
-                    <Ionicons name="time-outline" size={20} color="#FF006E" />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text style={[styles.requestType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
-                        DEPOSIT - ₹{req.amount}
-                      </Text>
-                      <Text style={styles.requestUtr}>UTR: {req.utr_number}</Text>
+                  <View style={styles.requestHeader}>
+                    <View style={styles.requestIconContainer}>
+                      <Ionicons name="arrow-down-circle" size={24} color="#00F5FF" />
                     </View>
-                    <Text style={styles.requestStatus}>PENDING</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.requestType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        DEPOSIT REQUEST
+                      </Text>
+                      <Text style={[styles.requestAmount, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                        ₹{req.amount}
+                      </Text>
+                    </View>
+                    <View style={styles.pendingBadge}>
+                      <Text style={styles.pendingBadgeText}>PENDING</Text>
+                    </View>
+                  </View>
+                  <StatusTimeline status={req.status} type="deposit" />
+                  <View style={styles.requestDetails}>
+                    <Text style={styles.requestUtr}>UTR: {req.utr_number}</Text>
+                    <Text style={styles.requestDate}>
+                      {new Date(req.created_at).toLocaleString()}
+                    </Text>
                   </View>
                 </BlurView>
               </View>
@@ -405,17 +426,31 @@ export default function WalletScreen() {
             {pendingRequests.withdrawals.map((req: any) => (
               <View key={req._id} style={styles.requestCard}>
                 <BlurView intensity={15} tint="dark" style={styles.requestBlur}>
-                  <View style={styles.requestContent}>
-                    <Ionicons name="time-outline" size={20} color="#9D00FF" />
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text style={[styles.requestType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
-                        WITHDRAWAL - ₹{req.amount}
-                      </Text>
-                      <Text style={styles.requestUtr}>
-                        {req.withdraw_type === 'upi' ? `UPI: ${req.upi_id}` : `Bank: ${req.account_number}`}
-                      </Text>
+                  <View style={styles.requestHeader}>
+                    <View style={[styles.requestIconContainer, { backgroundColor: 'rgba(255, 0, 110, 0.2)' }]}>
+                      <Ionicons name="arrow-up-circle" size={24} color="#FF006E" />
                     </View>
-                    <Text style={styles.requestStatus}>PENDING</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.requestType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        WITHDRAWAL REQUEST
+                      </Text>
+                      <Text style={[styles.requestAmount, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
+                        ₹{req.amount}
+                      </Text>
+                      <Text style={styles.requestFee}>Fee: ₹{req.fee?.toFixed(2) || '0.00'}</Text>
+                    </View>
+                    <View style={[styles.pendingBadge, { backgroundColor: 'rgba(157, 0, 255, 0.2)', borderColor: '#9D00FF' }]}>
+                      <Text style={[styles.pendingBadgeText, { color: '#9D00FF' }]}>PENDING</Text>
+                    </View>
+                  </View>
+                  <StatusTimeline status={req.status} type="withdrawal" />
+                  <View style={styles.requestDetails}>
+                    <Text style={styles.requestUtr}>
+                      {req.withdraw_type === 'upi' ? `UPI: ${req.upi_id}` : `Bank: ****${req.account_number?.slice(-4)}`}
+                    </Text>
+                    <Text style={styles.requestDate}>
+                      {new Date(req.created_at).toLocaleString()}
+                    </Text>
                   </View>
                 </BlurView>
               </View>
