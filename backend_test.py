@@ -11,7 +11,7 @@ import time
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://winbets-app.preview.emergentagent.com/api"
+BASE_URL = "https://neonlotto.preview.emergentagent.com/api"
 TEST_MOBILE = "9876543210"
 TEST_MPIN = "1234"
 ADMIN_USERNAME = "00786"

@@ -294,5 +294,5 @@ TRIPLE WIN is a real-money mobile lottery application where users can place bets
 ---
 
 **App Status:** ✅ Fully Functional
-**Demo URL:** https://winbets-app.preview.emergentagent.com
-**Admin Panel:** https://winbets-app.preview.emergentagent.com/77786
+**Demo URL:** https://neonlotto.preview.emergentagent.com
+**Admin Panel:** https://neonlotto.preview.emergentagent.com/77786

@@ -1,0 +1,180 @@
+<analysis>
+<original_problem_statement>
+Build a real-money mobile-first application called TRIPLE WIN, a 3-digit lottery game with daily draws. The application's UI/UX should follow a Cyberpunk theme as specified by the user.
+
+**PRODUCT REQUIREMENTS:**
+-   **Game Concept**: Users bet on 1, 2, or 3-digit numbers. Results are based on official lotteries.
+-   **Authentication**: Mobile number login with OTP, followed by MPIN. The MPIN authentication is currently mocked on the backend to accept any 6-digit number.
+-   **Cyberpunk UI/UX**: The entire application must have a consistent cyberpunk theme.
+    -   **Colors**: Background: ; Primary:  (Neon Pink); Secondary:  (Purple); Accent:  (Cyan).
+    -   **Fonts**:  for headers/numbers,  and  for labels/body.
+    -   **Effects**: Glassmorphism (), neon glows, gradient borders, and scanning/pulsing animations.
+-   **Wallet & Transactions**: A full-featured wallet system with manual deposit and withdrawal flows, integrated with an admin panel.
+    -   **Deposit Flow**: Admin sets a single UPI ID. User views UPI ID, pays externally, and then submits a deposit request in the app with the amount and UTR. Admin manually approves the request to credit the user's wallet.
+    -   **Withdrawal Flow**: User requests withdrawal to a saved UPI ID or Bank Account. There is a minimum withdrawal amount of ₹300 and a 3% fee. Admin manually processes the payment and approves the request in the admin panel.
+-   **Admin Panel**: Hidden at . Admin can manage betting, wallet transactions, results, and app-wide settings.
+-   **Betting Validation**: The betting screen must enforce correct digit entry: exactly 2 digits for Double and exactly 3 digits for Triple.
+</original_problem_statement>
+
+**User's preferred language**: English
+
+**what currently exists?**
+A full-stack application with a FastAPI/MongoDB backend and an Expo (React Native) frontend. The application has been significantly refactored to adopt a Cyberpunk theme, which has been applied to the main screens (, , ). Core functionalities like user authentication (mocked MPIN), fetching games, and placing bets (with validation) are working. The backend has been extended with new models and some API endpoints to support the new wallet and transaction system, but the implementation is incomplete and not yet connected to the frontend.
+
+**Last working item**:
+-   **Last item agent was working**: The agent was in the middle of implementing a complete wallet system with manual deposit/withdrawal flows as per detailed user specifications. The agent had started by adding new Pydantic models and several API endpoints to the backend file . The agent was interrupted by the user's feedback that the frontend was not yet connected, then proceeded to create the  file before the session ended.
+-   **Status**: IN PROGRESS
+-   **Agent Testing Done**: N
+-   **Which testing method agent to use?**: both
+-   **User Testing Done**: N
+
+**All Pending/In progress Issue list**:
+-   There are no outstanding bugs reported by the user. The primary focus is on completing the in-progress feature development.
+
+**In progress Task List**:
+-   **Task 1: (P0) Complete Wallet & Settings Feature Implementation**
+    -   **Where to resume**: The agent needs to connect the frontend to the partially-built backend for the wallet system.
+        1.  **Backend**: Review  and add any remaining admin endpoints required for wallet management (e.g., approving/rejecting deposit/withdrawal requests, setting the master UPI ID).
+        2.  **Frontend (Wallet)**: Fully implement the UI and logic in . This includes creating forms for deposit and withdrawal requests and displaying transaction history, all connected to the new backend APIs.
+        3.  **Frontend (Settings)**: Implement  to allow users to save and manage their withdrawal details (UPI ID, Bank Account).
+        4.  **Frontend (Admin)**: Create/update the admin screens under  to manage wallet transactions (approve/reject) and configure the deposit UPI ID.
+    -   **What will be achieved with this?**: A fully functional wallet system as per the user's requirements, integrating both the user-facing app and the admin panel.
+    -   **Status**: IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?**: Both
+    -   **Blocked on something**: None
+
+**Upcoming and Future Tasks**
+
+-   **Upcoming Tasks**:
+    -   **(P0) Apply Cyberpunk Theme to All Screens**: The user wants the entire app to be consistent. The following screens and the entire admin panel still need to be redesigned with the cyberpunk theme:
+        -   
+        -   
+        -    (as part of the wallet task)
+        -   
+        -   All files under 
+    -   **(P1) Bet Confirmation Dialog**: Add a modal to confirm bets before placing them.
+    -   **(P1) Balance Card on Home Screen**: Ensure the user's wallet balance is prominently displayed on the home screen, connected to the new wallet backend.
+-   **Future Tasks**:
+    -   Quick Pick Random Number Button on the betting screen.
+    -   Bet Receipt/Confirmation Screen after placing a bet.
+    -   Push Notifications for results.
+    -   Shimmer/Skeleton loading states.
+    -   User Statistics Dashboard.
+    -   UI Animations & Micro-interactions.
+
+**Completed work in this session**
+-   **Complete UI/UX Overhaul**: Transformed the app's design from a premium theme to a Cyberpunk theme, redesigning the , , and  screens.
+-   **Betting UI Refactor**: Refined the betting screen () with a more compact mobile layout, glassmorphism effects, scanning animations, and strict input validation for 2-digit and 3-digit numbers.
+-   **Authentication Flow Fixes**:
+    -   Resolved a bug where the app was stuck after OTP verification by aligning the frontend to use  from the backend instead of the non-existent .
+    -   Fixed a critical bug where the  function was called with incorrect parameters, causing all authenticated API calls to fail.
+    -   Implemented a mocked MPIN login on the backend () to accept any 6-digit MPIN, per user request.
+-   **Critical Bug Fixes**:
+    -   Resolved multiple persistent  and rendering issues in  caused by invalid characters () and corrupted strings () introduced by tool errors. This involved aggressive cache clearing and ultimately rewriting the file.
+-   **Wallet System (Backend Started)**: Added new Pydantic models and several API endpoints to  to handle deposit/withdrawal requests and transaction history.
+-   **Font Management**: Downloaded and configured custom fonts (, ) for the new theme.
+
+**Earlier issues found/mentioned but not fixed**
+-   **Issue 1: Incomplete Admin Panel Theming**
+    -   **Debug checklist**: The entire admin section under  has not been updated to the new Cyberpunk theme. It still uses the old, basic layout.
+    -   **Why to solve this issue and what will be achieved with this?**: To achieve the user's goal of a visually consistent application across all screens, including the admin panel.
+    -   **Should Test frontend/backend/both after fix**: Frontend
+    -   **Is recurring issue?**: N
+-   **Issue 2: Placeholder Pages are not implemented**
+    -   **Debug checklist**: The  page is still a placeholder.
+    -   **Why to solve this issue and what will be achieved with this?**: To complete the app's functionality and provide a support page for users.
+    -   **Should Test frontend/backend/both after fix**: Frontend
+    -   **Is recurring issue?**: N
+
+**Known issue recurrence from previous fork**
+-   **Issue recurrence in previous fork**: Aggressive Metro bundler caching has repeatedly caused the agent to debug errors that were already fixed in the code. The previous agent wasted significant time restarting and clearing caches before fixes were reflected.
+-   **Recurrence count**: High (occurred multiple times, especially in messages 71-94 and 216-262).
+-   **Status**: RESOLVED (by forceful cache clearing), but the underlying issue of aggressive caching remains a high risk. The next agent must be mindful of this.
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+-   **Frontend**: React Native, Expo, Expo Router, Zustand, , , Custom Fonts ().
+-   **Backend**: FastAPI (Python), Pydantic.
+-   **Database**: MongoDB ().
+-   **Architecture**: Monorepo with  and  services.
+
+**key DB schema**
+-   **users**: 
+-   **bets**: 
+-   **transactions**: 
+-   **app_control**: 
+
+**All files of reference**
+-   : Contains all backend logic. Recently updated with new models and endpoints for the wallet system. Needs to be completed.
+-   : Newly created file for the wallet UI. Needs full implementation.
+-   : Placeholder file that needs to be implemented for saving user withdrawal details.
+-   : (Needs to be created/updated) Admin page for managing wallet transactions.
+-   : Core betting screen, recently refactored for UI and validation. A good reference for the cyberpunk style.
+-   : Contains the authentication flow, which was recently fixed.
+
+**Areas that need refactoring**:
+-   The entire admin panel at  needs a complete UI refactor to match the cyberpunk theme.
+
+**key api endpoints**
+-    (mocked to accept any 6-digit MPIN)
+-   
+-   
+-    (New)
+-    (New)
+-    (New)
+-    (New)
+-    (New - to be completed)
+-    (New - to be completed)
+
+**Critical Info for New Agent**
+-   **Priority #1 is the Wallet System**: You must complete the implementation of the deposit and withdrawal flows. The user has provided very specific requirements. Resume by connecting the frontend (, , admin panel) to the backend APIs.
+-   **Cyberpunk Theme is Mandatory**: All new UI components must strictly adhere to the established cyberpunk design language (colors, fonts, glassmorphism). The admin panel and other untouched screens must be updated.
+-   **Beware of Metro Caching**: If you fix a bug and the error persists, do not assume your fix is wrong. Force-clear the cache ([07:52:53] Starting project at /app/frontend) and restart all services. The previous agent lost significant time to this issue.
+-   **Authentication is Mocked**: The MPIN login is intentionally mocked on the backend to accept any 6-digit number. Do not try to fix this. The token-based session management, however, is real and was recently debugged.
+
+**documents created in this job**
+-   
+-   
+-   
+
+**Last 10 User Messages and any pending HUMAN messages**
+10.  - User initiated the current major task: building the wallet and settings feature with specific deposit/withdrawal flows. (IN PROGRESS)
+9.   - User confirmed the requirements for the betting screen redesign (compact layout, strict validation). (COMPLETED)
+8.   - User requested betting UI enhancements and strict input validation. (COMPLETED)
+7.   - User decided to postpone a major professional redesign of the betting UI. (POSTPONED)
+6.   - User asked for more professional UI suggestions. (ADDRESSED)
+5.   - User complained the betting UI was taking too much space. (ADDRESSED)
+4.   - User reported UI issues on the bet screen. (COMPLETED)
+3.   - User requested to mock the MPIN login. (COMPLETED)
+2.   - User reported a critical authentication bug. (COMPLETED)
+1.   - User requested the cyberpunk theme be applied to the whole app. (IN PROGRESS)
+
+**Project Health Check:**
+-   **Broken**: The wallet and settings features are incomplete and not functional. Several screens are not themed correctly.
+-   **Mocked**: MPIN authentication is mocked on the backend.
+
+**3rd Party Integrations**
+-   : State management.
+-   : For persisting auth state.
+-   : For navigation.
+-   : For gradient effects.
+-   : For loading custom fonts.
+-   : For glassmorphism effects.
+
+**Testing status**
+-   **Testing agent used after significant changes**: NO
+-   **Troubleshoot agent used after agent stuck in loop**: YES (resolved a  dependency issue)
+-   **Test files created**: None.
+-   **Known regressions**: None.
+
+**Credentials to test flow:**
+-   **User**: Any mobile number (e.g., 1234567890), any 6-digit OTP (e.g., 123456), any 6-digit MPIN (e.g., 123123).
+-   **Admin**: Mobile , MPIN .
+
+**What agent forgot to execute**
+-   The agent started the backend work for the wallet but did not fully complete all the required admin endpoints (e.g., endpoints for an admin to approve/reject transactions or set the master UPI ID).
+-   The agent has not yet applied the Cyberpunk theme to all screens as requested by the user, most notably the entire admin panel.
+
+</analysis>
