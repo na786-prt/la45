@@ -201,11 +201,12 @@ export default function BetScreen() {
 
   const renderBetRow = (
     label: string,
-    position: string,
     value: string,
+    setValue: (val: string) => void,
     quantity: number,
     maxDigits: number,
     betType: 'single' | 'double' | 'triple',
+    position: string,
     color: string
   ) => (
     <View style={styles.betRow}>
@@ -213,12 +214,21 @@ export default function BetScreen() {
         <Text style={styles.positionText}>{label}</Text>
       </View>
       
-      <TouchableOpacity
+      <TextInput
         style={styles.numberInput}
-        onPress={() => openKeypad(position, value, maxDigits)}
-      >
-        <Text style={styles.numberInputText}>{value || '-'.repeat(maxDigits)}</Text>
-      </TouchableOpacity>
+        value={value}
+        onChangeText={(text) => {
+          // Only allow digits and respect max length
+          const cleaned = text.replace(/[^0-9]/g, '');
+          if (cleaned.length <= maxDigits) {
+            setValue(cleaned);
+          }
+        }}
+        keyboardType="number-pad"
+        maxLength={maxDigits}
+        placeholder={'-'.repeat(maxDigits)}
+        placeholderTextColor="#666"
+      />
 
       <View style={styles.qtyControl}>
         <TouchableOpacity
