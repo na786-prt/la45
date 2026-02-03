@@ -1171,6 +1171,17 @@ async def get_bet_reports(
     for bt in bet_type_stats:
         bet_type_stats[bt]["profit"] = bet_type_stats[bt]["amount"] - bet_type_stats[bt]["win"]
     
+    # Convert number dictionaries to sorted lists (by count, descending)
+    for bet_type in bet_type_stats:
+        for position in bet_type_stats[bet_type]["numbers"]:
+            numbers_dict = bet_type_stats[bet_type]["numbers"][position]
+            # Convert to list of [number, count] sorted by count descending
+            bet_type_stats[bet_type]["numbers"][position] = sorted(
+                [[num, count] for num, count in numbers_dict.items()],
+                key=lambda x: x[1],
+                reverse=True
+            )
+    
     return {
         "lottery_stats": lottery_stats,
         "bet_type_stats": bet_type_stats,
