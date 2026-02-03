@@ -577,6 +577,83 @@ export default function BetScreen() {
             </BlurView>
           </View>
         )}
+
+        <Modal visible={confirmModal} transparent animationType="slide">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <LinearGradient
+                colors={['rgba(157, 0, 255, 0.4)', 'rgba(255, 0, 110, 0.4)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.modalHeader}
+              >
+                <Text style={[styles.modalTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>CONFIRM BETS</Text>
+                <TouchableOpacity onPress={() => setConfirmModal(false)}>
+                  <Ionicons name="close" size={22} color="#00F5FF" />
+                </TouchableOpacity>
+              </LinearGradient>
+
+              <ScrollView style={styles.modalBody}>
+                <View style={styles.modalSummary}>
+                  <Text style={styles.modalLabel}>GAME</Text>
+                  <Text style={[styles.modalValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{gameName || 'TRIPLE WIN'}</Text>
+                </View>
+
+                <View style={styles.modalStatsRow}>
+                  <View style={styles.modalStatCard}>
+                    <Text style={styles.modalStatLabel}>BETS</Text>
+                    <Text style={[styles.modalStatValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{cart.length}</Text>
+                  </View>
+                  <View style={styles.modalStatCard}>
+                    <Text style={styles.modalStatLabel}>TOTAL</Text>
+                    <Text style={[styles.modalStatValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{totalCartAmount}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.modalList}>
+                  {cart.map((item) => (
+                    <View key={item.id} style={styles.modalItem}>
+                      <View>
+                        <Text style={[styles.modalItemText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                          {item.position.toUpperCase()} • {item.numbers} x{item.quantity}
+                        </Text>
+                        <Text style={styles.modalItemSub}>{item.betType.toUpperCase()} BET</Text>
+                      </View>
+                      <Text style={[styles.modalItemAmount, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{item.totalAmount}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                <View style={styles.modalTotals}>
+                  <View style={styles.modalTotalRow}>
+                    <Text style={styles.modalTotalLabel}>POTENTIAL WIN</Text>
+                    <Text style={[styles.modalTotalValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{totalPotentialWin}</Text>
+                  </View>
+                  <View style={styles.modalTotalRow}>
+                    <Text style={styles.modalTotalLabel}>BALANCE AFTER</Text>
+                    <Text style={[styles.modalTotalValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{(balance - totalCartAmount).toFixed(2)}</Text>
+                  </View>
+                </View>
+              </ScrollView>
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity style={styles.modalCancel} onPress={() => setConfirmModal(false)} disabled={loading}>
+                  <Text style={[styles.modalCancelText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>CANCEL</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.modalConfirm, loading && styles.modalConfirmDisabled]} onPress={submitBets} disabled={loading}>
+                  <LinearGradient
+                    colors={['#FF006E', '#9D00FF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.modalConfirmGradient}
+                  >
+                    <Text style={[styles.modalConfirmText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}> {loading ? 'PLACING...' : 'CONFIRM'}</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
