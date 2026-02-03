@@ -233,7 +233,7 @@ export default function HomeScreen() {
             <RefreshControl 
               refreshing={refreshing} 
               onRefresh={onRefresh} 
-              tintColor="#FF006E" 
+              tintColor="#FFD700" 
             />
           }
         >
