@@ -166,7 +166,7 @@ export default function AuthScreen() {
             <View style={styles.formCard}>
               <BlurView intensity={20} tint="dark" style={styles.blur}>
                 <LinearGradient
-                  colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+                  colors={['rgba(212, 175, 55, 0.2)', 'rgba(183, 110, 121, 0.2)']}
                   style={styles.gradient}
                 >
                   <Text style={[styles.stepTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
@@ -214,7 +214,7 @@ export default function AuthScreen() {
             <View style={styles.formCard}>
               <BlurView intensity={20} tint="dark" style={styles.blur}>
                 <LinearGradient
-                  colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+                  colors={['rgba(212, 175, 55, 0.2)', 'rgba(183, 110, 121, 0.2)']}
                   style={styles.gradient}
                 >
                   <Text style={[styles.stepTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
@@ -268,7 +268,7 @@ export default function AuthScreen() {
             <View style={styles.formCard}>
               <BlurView intensity={20} tint="dark" style={styles.blur}>
                 <LinearGradient
-                  colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+                  colors={['rgba(212, 175, 55, 0.2)', 'rgba(183, 110, 121, 0.2)']}
                   style={styles.gradient}
                 >
                   <Text style={[styles.stepTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
@@ -327,7 +327,7 @@ export default function AuthScreen() {
             <View style={styles.formCard}>
               <BlurView intensity={20} tint="dark" style={styles.blur}>
                 <LinearGradient
-                  colors={['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']}
+                  colors={['rgba(212, 175, 55, 0.2)', 'rgba(183, 110, 121, 0.2)']}
                   style={styles.gradient}
                 >
                   <Text style={[styles.stepTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
