@@ -12,10 +12,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import api from '../../utils/api';
+import useCustomFonts from '../../hooks/useFonts';
 
 export default function AdminControlScreen() {
   const router = useRouter();
+  const fontsLoaded = useCustomFonts();
   const [mode, setMode] = useState('normal');
   const [message, setMessage] = useState('');
   const [bettingEnabled, setBettingEnabled] = useState(true);
@@ -64,25 +68,30 @@ export default function AdminControlScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+      <LinearGradient
+        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.header}
+      >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
         </TouchableOpacity>
-        <Text style={styles.title}>App Control</Text>
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>APP CONTROL</Text>
         <View style={styles.placeholder} />
-      </View>
+      </LinearGradient>
 
       <ScrollView style={styles.content}>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>App Mode</Text>
-          <View style={styles.card}>
+          <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>APP MODE</Text>
+          <BlurView intensity={16} tint="dark" style={styles.card}>
             <TouchableOpacity
               style={[styles.modeButton, mode === 'normal' && styles.modeButtonActive]}
               onPress={() => setMode('normal')}
             >
-              <Ionicons name="checkmark-circle" size={24} color={mode === 'normal' ? '#10B981' : '#666'} />
+              <Ionicons name="checkmark-circle" size={22} color={mode === 'normal' ? '#00F5FF' : '#666'} />
               <View style={styles.modeInfo}>
-                <Text style={[styles.modeTitle, mode === 'normal' && styles.modeTextActive]}>Normal Mode</Text>
+                <Text style={[styles.modeTitle, mode === 'normal' && styles.modeTextActive, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Normal Mode</Text>
                 <Text style={styles.modeDesc}>App is fully operational</Text>
               </View>
             </TouchableOpacity>
@@ -91,86 +100,86 @@ export default function AdminControlScreen() {
               style={[styles.modeButton, mode === 'maintenance' && styles.modeButtonActive]}
               onPress={() => setMode('maintenance')}
             >
-              <Ionicons name="construct" size={24} color={mode === 'maintenance' ? '#FF6B6B' : '#666'} />
+              <Ionicons name="construct" size={22} color={mode === 'maintenance' ? '#FF006E' : '#666'} />
               <View style={styles.modeInfo}>
-                <Text style={[styles.modeTitle, mode === 'maintenance' && styles.modeTextActive]}>Maintenance Mode</Text>
+                <Text style={[styles.modeTitle, mode === 'maintenance' && styles.modeTextActive, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Maintenance Mode</Text>
                 <Text style={styles.modeDesc}>All operations blocked</Text>
               </View>
             </TouchableOpacity>
-          </View>
+          </BlurView>
         </View>
 
         {mode === 'maintenance' && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Maintenance Message</Text>
-            <View style={styles.card}>
+            <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>MAINTENANCE MESSAGE</Text>
+            <BlurView intensity={16} tint="dark" style={styles.card}>
               <TextInput
                 style={styles.messageInput}
                 placeholder="Enter message to display to users..."
-                placeholderTextColor="#666"
+                placeholderTextColor="rgba(0, 245, 255, 0.4)"
                 value={message}
                 onChangeText={setMessage}
                 multiline
               />
-            </View>
+            </BlurView>
           </View>
         )}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Feature Controls</Text>
-          <View style={styles.card}>
+          <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>FEATURE CONTROLS</Text>
+          <BlurView intensity={16} tint="dark" style={styles.card}>
             <View style={styles.controlRow}>
               <View style={styles.controlInfo}>
-                <Text style={styles.controlTitle}>Betting</Text>
+                <Text style={[styles.controlTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Betting</Text>
                 <Text style={styles.controlDesc}>Allow users to place bets</Text>
               </View>
               <Switch
                 value={bettingEnabled}
                 onValueChange={setBettingEnabled}
-                trackColor={{ false: '#333', true: '#8B5CF6' }}
-                thumbColor={bettingEnabled ? '#fff' : '#999'}
+                trackColor={{ false: '#222', true: '#00F5FF' }}
+                thumbColor={bettingEnabled ? '#0A0E27' : '#999'}
               />
             </View>
 
             <View style={styles.controlRow}>
               <View style={styles.controlInfo}>
-                <Text style={styles.controlTitle}>Wallet Operations</Text>
+                <Text style={[styles.controlTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Wallet Operations</Text>
                 <Text style={styles.controlDesc}>Allow add money requests</Text>
               </View>
               <Switch
                 value={walletEnabled}
                 onValueChange={setWalletEnabled}
-                trackColor={{ false: '#333', true: '#8B5CF6' }}
-                thumbColor={walletEnabled ? '#fff' : '#999'}
+                trackColor={{ false: '#222', true: '#00F5FF' }}
+                thumbColor={walletEnabled ? '#0A0E27' : '#999'}
               />
             </View>
 
             <View style={styles.controlRow}>
               <View style={styles.controlInfo}>
-                <Text style={styles.controlTitle}>Withdrawals</Text>
+                <Text style={[styles.controlTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Withdrawals</Text>
                 <Text style={styles.controlDesc}>Allow withdrawal requests</Text>
               </View>
               <Switch
                 value={withdrawEnabled}
                 onValueChange={setWithdrawEnabled}
-                trackColor={{ false: '#333', true: '#8B5CF6' }}
-                thumbColor={withdrawEnabled ? '#fff' : '#999'}
+                trackColor={{ false: '#222', true: '#00F5FF' }}
+                thumbColor={withdrawEnabled ? '#0A0E27' : '#999'}
               />
             </View>
 
             <View style={styles.controlRow}>
               <View style={styles.controlInfo}>
-                <Text style={styles.controlTitle}>Result Entry</Text>
+                <Text style={[styles.controlTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>Result Entry</Text>
                 <Text style={styles.controlDesc}>Allow admin to enter results</Text>
               </View>
               <Switch
                 value={resultEntryEnabled}
                 onValueChange={setResultEntryEnabled}
-                trackColor={{ false: '#333', true: '#8B5CF6' }}
-                thumbColor={resultEntryEnabled ? '#fff' : '#999'}
+                trackColor={{ false: '#222', true: '#00F5FF' }}
+                thumbColor={resultEntryEnabled ? '#0A0E27' : '#999'}
               />
             </View>
-          </View>
+          </BlurView>
         </View>
 
         <TouchableOpacity
@@ -178,12 +187,14 @@ export default function AdminControlScreen() {
           onPress={handleSave}
           disabled={loading}
         >
-          <Ionicons name="save" size={20} color="#fff" />
-          <Text style={styles.saveButtonText}>{loading ? 'Saving...' : 'Save Changes'}</Text>
+          <LinearGradient colors={['#9D00FF', '#FF006E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveGradient}>
+            <Ionicons name="save" size={18} color="#fff" />
+            <Text style={[styles.saveButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}> {loading ? 'SAVING...' : 'SAVE CHANGES'}</Text>
+          </LinearGradient>
         </TouchableOpacity>
 
         <View style={styles.warningCard}>
-          <Ionicons name="warning" size={24} color="#F59E0B" />
+          <Ionicons name="warning" size={22} color="#FF006E" />
           <Text style={styles.warningText}>
             These settings affect all users. Use maintenance mode only when necessary.
           </Text>
