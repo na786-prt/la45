@@ -520,27 +520,50 @@ export default function WalletScreen() {
                     <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
                       PAY TO THIS UPI ID:
                     </Text>
-                    <View style={styles.upiBox}>
+                    <TouchableOpacity 
+                      style={[styles.upiBox, copied && styles.upiBoxCopied]}
+                      onPress={() => copyToClipboard(upiSettings.upi_id)}
+                      activeOpacity={0.7}
+                    >
                       <Text style={[styles.upiId, fontsLoaded && { fontFamily: 'Orbitron' }]}>
                         {upiSettings.upi_id}
                       </Text>
-                      <TouchableOpacity onPress={() => {
-                        // Copy to clipboard functionality can be added
-                        Alert.alert('UPI ID', upiSettings.upi_id);
-                      }}>
-                        <Ionicons name="copy-outline" size={20} color="#00F5FF" />
-                      </TouchableOpacity>
-                    </View>
+                      <View style={styles.copyButton}>
+                        <Ionicons 
+                          name={copied ? "checkmark-circle" : "copy-outline"} 
+                          size={24} 
+                          color={copied ? "#00F5FF" : "#FF006E"} 
+                        />
+                        <Text style={[styles.copyText, copied && styles.copyTextSuccess]}>
+                          {copied ? 'COPIED!' : 'TAP TO COPY'}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
 
                     {upiSettings.upi_qr_base64 && (
-                      <View style={styles.qrContainer}>
-                        <Image 
-                          source={{ uri: `data:image/png;base64,${upiSettings.upi_qr_base64}` }}
-                          style={styles.qrImage}
-                          resizeMode="contain"
-                        />
+                      <View style={styles.qrSection}>
+                        <Text style={[styles.qrLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                          OR SCAN QR CODE:
+                        </Text>
+                        <View style={styles.qrContainer}>
+                          <Image 
+                            source={{ uri: `data:image/png;base64,${upiSettings.upi_qr_base64}` }}
+                            style={styles.qrImage}
+                            resizeMode="contain"
+                          />
+                        </View>
                       </View>
                     )}
+
+                    <View style={styles.instructionBox}>
+                      <Ionicons name="information-circle" size={20} color="#00F5FF" />
+                      <Text style={styles.instructionText}>
+                        1. Copy UPI ID or scan QR{'\n'}
+                        2. Pay using any UPI app{'\n'}
+                        3. Note down the UTR/Transaction ID{'\n'}
+                        4. Enter details below to submit request
+                      </Text>
+                    </View>
 
                     <Text style={[styles.modalLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
                       ENTER AMOUNT (MIN ₹300):
@@ -579,7 +602,11 @@ export default function WalletScreen() {
                     </TouchableOpacity>
                   </>
                 ) : (
-                  <Text style={styles.errorText}>Admin UPI not configured yet!</Text>
+                  <View style={styles.noUpiContainer}>
+                    <Ionicons name="warning" size={48} color="#FF006E" />
+                    <Text style={styles.errorText}>Admin UPI not configured yet!</Text>
+                    <Text style={styles.errorSubText}>Please contact support or try again later.</Text>
+                  </View>
                 )}
 
                 <TouchableOpacity style={styles.closeButton} onPress={() => setDepositModal(false)}>
