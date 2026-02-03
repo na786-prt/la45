@@ -21,6 +21,87 @@ import * as Clipboard from 'expo-clipboard';
 import api from '../utils/api';
 import useCustomFonts from '../hooks/useFonts';
 
+// Status Timeline Component
+const StatusTimeline = ({ status, type }: { status: string; type: 'deposit' | 'withdrawal' }) => {
+  const steps = type === 'deposit' 
+    ? ['SUBMITTED', 'REVIEWING', 'APPROVED']
+    : ['SUBMITTED', 'PROCESSING', 'COMPLETED'];
+  
+  const getStepStatus = (step: string, index: number) => {
+    if (status === 'pending') {
+      return index === 0 ? 'completed' : index === 1 ? 'active' : 'pending';
+    }
+    if (status === 'approved' || status === 'completed') {
+      return 'completed';
+    }
+    if (status === 'rejected') {
+      return index === 0 ? 'completed' : index === 1 ? 'rejected' : 'pending';
+    }
+    return 'pending';
+  };
+
+  return (
+    <View style={timelineStyles.container}>
+      {steps.map((step, index) => {
+        const stepStatus = getStepStatus(step, index);
+        return (
+          <View key={step} style={timelineStyles.stepContainer}>
+            <View style={timelineStyles.stepRow}>
+              <View style={[
+                timelineStyles.dot,
+                stepStatus === 'completed' && timelineStyles.dotCompleted,
+                stepStatus === 'active' && timelineStyles.dotActive,
+                stepStatus === 'rejected' && timelineStyles.dotRejected,
+              ]}>
+                {stepStatus === 'completed' && (
+                  <Ionicons name="checkmark" size={10} color="#0A0E27" />
+                )}
+                {stepStatus === 'active' && (
+                  <View style={timelineStyles.activePulse} />
+                )}
+                {stepStatus === 'rejected' && (
+                  <Ionicons name="close" size={10} color="#fff" />
+                )}
+              </View>
+              {index < steps.length - 1 && (
+                <View style={[
+                  timelineStyles.line,
+                  stepStatus === 'completed' && timelineStyles.lineCompleted,
+                ]} />
+              )}
+            </View>
+            <Text style={[
+              timelineStyles.label,
+              stepStatus === 'completed' && timelineStyles.labelCompleted,
+              stepStatus === 'active' && timelineStyles.labelActive,
+              stepStatus === 'rejected' && timelineStyles.labelRejected,
+            ]}>
+              {step}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+};
+
+const timelineStyles = StyleSheet.create({
+  container: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 8 },
+  stepContainer: { alignItems: 'center', flex: 1 },
+  stepRow: { flexDirection: 'row', alignItems: 'center', width: '100%', justifyContent: 'center' },
+  dot: { width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(102, 102, 102, 0.5)', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#666', zIndex: 1 },
+  dotCompleted: { backgroundColor: '#00F5FF', borderColor: '#00F5FF' },
+  dotActive: { backgroundColor: 'rgba(255, 0, 110, 0.3)', borderColor: '#FF006E', borderWidth: 2 },
+  dotRejected: { backgroundColor: '#FF006E', borderColor: '#FF006E' },
+  activePulse: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF006E' },
+  line: { position: 'absolute', left: '60%', right: '-40%', height: 2, backgroundColor: '#333', zIndex: 0 },
+  lineCompleted: { backgroundColor: '#00F5FF' },
+  label: { fontSize: 8, color: '#666', marginTop: 6, letterSpacing: 0.5, textAlign: 'center' },
+  labelCompleted: { color: '#00F5FF' },
+  labelActive: { color: '#FF006E' },
+  labelRejected: { color: '#FF006E' },
+});
+
 export default function WalletScreen() {
   const router = useRouter();
   const { action } = useLocalSearchParams<{ action?: string }>();
@@ -29,6 +110,7 @@ export default function WalletScreen() {
   const [transactions, setTransactions] = useState([]);
   const [pendingRequests, setPendingRequests] = useState({ deposits: [], withdrawals: [] });
   const [refreshing, setRefreshing] = useState(false);
+  const [copied, setCopied] = useState(false);
   
   // Deposit modal
   const [depositModal, setDepositModal] = useState(false);
@@ -47,7 +129,9 @@ export default function WalletScreen() {
   const [saveDetails, setSaveDetails] = useState(false);
   
   const glowAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
   const openedAction = useRef(false);
+  const autoRefreshInterval = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     Animated.loop(
@@ -56,12 +140,30 @@ export default function WalletScreen() {
         Animated.timing(glowAnim, { toValue: 0, duration: 2000, useNativeDriver: false }),
       ])
     ).start();
+
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.05, duration: 1000, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+      ])
+    ).start();
   }, []);
 
   const glowIntensity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
 
   useEffect(() => {
     loadData();
+    
+    // Auto-refresh every 30 seconds when there are pending requests
+    autoRefreshInterval.current = setInterval(() => {
+      loadData();
+    }, 30000);
+    
+    return () => {
+      if (autoRefreshInterval.current) {
+        clearInterval(autoRefreshInterval.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -88,6 +190,18 @@ export default function WalletScreen() {
     } catch (error) {
       console.error('Failed to load wallet data:', error);
     }
+  };
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
+  }, []);
+
+  const copyToClipboard = async (text: string) => {
+    await Clipboard.setStringAsync(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const openDepositModal = async () => {
