@@ -32,6 +32,8 @@ def hash_password(password: str) -> str:
 def serialize_doc(doc):
     if doc and '_id' in doc:
         doc['_id'] = str(doc['_id'])
+    if doc and 'user_id' in doc and hasattr(doc['user_id'], '__str__'):
+        doc['user_id'] = str(doc['user_id'])
     return doc
 
 # Auth Models
