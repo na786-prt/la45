@@ -279,12 +279,12 @@ export default function HomeScreen() {
             >
               <BlurView intensity={16} tint="dark" style={styles.quickActionBlur}>
                 <LinearGradient
-                  colors={['rgba(157, 0, 255, 0.25)', 'rgba(0, 245, 255, 0.25)']}
+                  colors={['rgba(80, 200, 120, 0.25)', 'rgba(212, 175, 55, 0.25)']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.quickActionGradient}
                 >
-                  <Ionicons name="flash" size={18} color="#00F5FF" />
+                  <Ionicons name="flash" size={18} color="#50C878" />
                   <Text style={[styles.quickActionText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>BET NOW</Text>
                 </LinearGradient>
               </BlurView>
