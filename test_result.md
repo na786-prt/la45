@@ -239,15 +239,18 @@ backend:
 
   - task: "Enhanced Admin Reports with Filters and Download"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented enhanced admin reports API at /admin/reports/bets with user filtering, lottery filtering, date range filtering, and bet-type breakdown (Single A/B/C, Double AB/BC/AC, Triple ABC). Added CSV export at /admin/reports/export/csv. Backend restarted and ready for testing."
+        - working: true
+          agent: "testing"
+          comment: "Enhanced admin reports API fully tested and working correctly. All filter combinations tested successfully: no filters (7 bets, ₹801 total), date filters (today/last 7 days), lottery filter, user filter, and combined filters. Bet-type breakdown logic fixed and now correctly categorizes: Single bets (4 bets, ₹341, all type C), Double bets (2 bets, ₹240, all type BC), Triple bets (1 bet, ₹220, type ABC). CSV export working with proper headers and summary section. Authentication properly enforced (401 responses for unauthorized access). Fixed minor bug in bet-type categorization logic during testing."
 
 frontend:
   - task: "Cyberpunk UI - Wallet & Settings"
