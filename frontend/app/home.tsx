@@ -283,7 +283,6 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 22,
     fontWeight: 'bold',
-    fontFamily: 'Anton-Regular',
     color: '#DAA520',
     letterSpacing: 2,
   },
