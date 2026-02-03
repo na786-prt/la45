@@ -104,30 +104,32 @@ export default function ResultsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#0A0E27',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
   },
+  backButton: { padding: 8 },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontSize: 18,
+    color: '#FF006E',
+    letterSpacing: 1.5,
   },
   placeholder: {
     width: 40,
   },
   resultCard: {
-    backgroundColor: '#1a1a1a',
     margin: 16,
     marginBottom: 8,
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#FFD700',
+    borderColor: 'rgba(157, 0, 255, 0.35)',
   },
   resultHeader: {
     flexDirection: 'row',
@@ -136,15 +138,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#333',
+    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   lotteryName: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 16,
     color: '#fff',
   },
   resultDate: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#999',
     marginTop: 4,
   },
@@ -153,13 +154,12 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    color: '#999',
+    color: '#00F5FF',
     marginTop: 8,
   },
   officialNumber: {
     fontSize: 16,
-    color: '#fff',
-    fontWeight: '600',
+    color: '#00F5FF',
   },
   winningNumbersContainer: {
     flexDirection: 'row',
@@ -170,26 +170,28 @@ const styles = StyleSheet.create({
   digitBox: {
     width: 60,
     height: 60,
-    backgroundColor: '#8B5CF6',
+    backgroundColor: 'rgba(0, 245, 255, 0.2)',
+    borderWidth: 1,
+    borderColor: '#00F5FF',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   digit: {
     fontSize: 32,
-    fontWeight: 'bold',
-    color: '#fff',
+    color: '#00F5FF',
   },
   payoutInfo: {
-    backgroundColor: '#0a0a0a',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     padding: 12,
     borderRadius: 8,
     marginTop: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 0, 110, 0.3)',
   },
   payoutTitle: {
     fontSize: 12,
-    color: '#FFD700',
-    fontWeight: '600',
+    color: '#FF006E',
     marginBottom: 8,
   },
   payoutRow: {
@@ -203,8 +205,7 @@ const styles = StyleSheet.create({
   },
   payoutValue: {
     fontSize: 12,
-    color: '#10B981',
-    fontWeight: '600',
+    color: '#00F5FF',
   },
   emptyContainer: {
     alignItems: 'center',
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
     marginTop: 64,
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#666',
     marginTop: 16,
   },
