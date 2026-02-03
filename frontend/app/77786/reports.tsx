@@ -553,11 +553,29 @@ export default function AdminReportsScreen() {
                     </Text>
                   </View>
                 </View>
-                <View style={styles.positionRow}>
-                  <View style={[styles.positionBadge, { backgroundColor: 'rgba(80, 200, 120, 0.2)', borderColor: '#50C878' }]}>
-                    <Text style={[styles.positionText, { color: '#50C878' }]}>ABC: {reports.bet_type_stats?.triple?.types?.ABC || 0}</Text>
-                  </View>
-                </View>
+                {/* Popular Numbers Breakdown */}
+                {(() => {
+                  const numbers = reports.bet_type_stats?.triple?.numbers?.ABC || [];
+                  if (numbers.length === 0) return null;
+                  
+                  return (
+                    <View style={styles.numbersBreakdown}>
+                      <Text style={[styles.numbersTitle, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                        Position ABC ({reports.bet_type_stats?.triple?.types?.ABC || 0} bets)
+                      </Text>
+                      <View style={styles.numbersList}>
+                        {numbers.slice(0, 10).map(([num, count], idx) => (
+                          <View key={idx} style={styles.numberItem}>
+                            <View style={[styles.numberBadge, { minWidth: 50 }]}>
+                              <Text style={styles.numberText}>{num}</Text>
+                            </View>
+                            <Text style={styles.numberCount}>{count}×</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  );
+                })()}
               </BlurView>
             </View>
 
