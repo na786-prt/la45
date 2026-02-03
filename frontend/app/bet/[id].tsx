@@ -301,8 +301,8 @@ export default function BetScreen() {
       <BlurView intensity={isTriple ? 25 : 15} tint="dark" style={styles.betBlur}>
         <LinearGradient
           colors={isTriple 
-            ? ['rgba(255, 0, 110, 0.3)', 'rgba(157, 0, 255, 0.3)']
-            : ['rgba(157, 0, 255, 0.2)', 'rgba(255, 0, 110, 0.2)']
+            ? ['rgba(80, 200, 120, 0.3)', 'rgba(212, 175, 55, 0.3)']
+            : ['rgba(212, 175, 55, 0.2)', 'rgba(183, 110, 121, 0.2)']
           }
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
