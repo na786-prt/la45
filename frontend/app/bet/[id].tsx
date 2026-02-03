@@ -443,7 +443,7 @@ export default function BetScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <LinearGradient
-          colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+          colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.header}
@@ -530,7 +530,7 @@ export default function BetScreen() {
           <View style={styles.cartFooter}>
             <BlurView intensity={30} tint="dark" style={styles.cartBlur}>
               <LinearGradient
-                colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+                colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.cartGradient}
