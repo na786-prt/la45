@@ -8,13 +8,13 @@ export default function useCustomFonts() {
     async function loadFonts() {
       try {
         await Font.loadAsync({
-          'Anton-Regular': require('../assets/fonts/Anton-Regular.ttf'),
-          'WorkSans-Regular': require('../assets/fonts/WorkSans-Regular.ttf'),
-          'WorkSans-Bold': require('../assets/fonts/WorkSans-Bold.ttf'),
+          'Orbitron': require('../assets/fonts/Orbitron.ttf'),
+          'Orbitron-Bold': require('../assets/fonts/Orbitron-Bold.ttf'),
         });
         setFontsLoaded(true);
       } catch (error) {
         console.error('Error loading fonts:', error);
+        setFontsLoaded(true); // Fallback to system fonts
       }
     }
 
