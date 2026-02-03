@@ -357,7 +357,7 @@ export default function WalletScreen() {
               end={{ x: 1, y: 0 }}
               style={styles.actionGradient}
             >
-              <Ionicons name="add-circle" size={28} color="#fff" />
+              <Ionicons name="add-circle" size={28} color="#000" />
               <Text style={[styles.actionText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
                 ADD MONEY
               </Text>
@@ -366,12 +366,12 @@ export default function WalletScreen() {
 
           <TouchableOpacity style={styles.actionButton} onPress={openWithdrawModal}>
             <LinearGradient
-              colors={['#FF006E', '#9D00FF']}
+              colors={['#D4AF37', '#B76E79']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.actionGradient}
             >
-              <Ionicons name="cash-outline" size={28} color="#fff" />
+              <Ionicons name="cash-outline" size={28} color="#000" />
               <Text style={[styles.actionText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
                 WITHDRAW
               </Text>
@@ -386,19 +386,17 @@ export default function WalletScreen() {
               <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>
                 /// PENDING REQUESTS
               </Text>
-              <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
-                <View style={styles.liveBadge}>
-                  <View style={styles.liveDot} />
-                  <Text style={styles.liveText}>LIVE</Text>
-                </View>
-              </Animated.View>
+              <View style={styles.liveBadge}>
+                <View style={styles.liveDot} />
+                <Text style={styles.liveText}>LIVE</Text>
+              </View>
             </View>
             {pendingRequests.deposits.map((req: any) => (
               <View key={req._id} style={styles.requestCard}>
                 <BlurView intensity={15} tint="dark" style={styles.requestBlur}>
                   <View style={styles.requestHeader}>
                     <View style={styles.requestIconContainer}>
-                      <Ionicons name="arrow-down-circle" size={24} color="#00F5FF" />
+                      <Ionicons name="arrow-down-circle" size={24} color="#FFD700" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.requestType, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
