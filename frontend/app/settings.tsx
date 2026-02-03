@@ -93,13 +93,13 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <LinearGradient
-        colors={['rgba(157, 0, 255, 0.35)', 'rgba(255, 0, 110, 0.35)']}
+        colors={['rgba(212, 175, 55, 0.35)', 'rgba(183, 110, 121, 0.35)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.header}
       >
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
+          <Ionicons name="arrow-back" size={24} color="#FFD700" />
         </TouchableOpacity>
         <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>SETTINGS</Text>
         <View style={styles.placeholder} />
@@ -134,7 +134,7 @@ export default function SettingsScreen() {
                     value={upiId}
                     onChangeText={setUpiId}
                     placeholder="yourname@upi"
-                    placeholderTextColor="rgba(0, 245, 255, 0.4)"
+                    placeholderTextColor="rgba(255, 215, 0, 0.4)"
                   />
                 </>
               ) : (
@@ -145,7 +145,7 @@ export default function SettingsScreen() {
                     value={accountHolderName}
                     onChangeText={setAccountHolderName}
                     placeholder="Full name"
-                    placeholderTextColor="rgba(0, 245, 255, 0.4)"
+                    placeholderTextColor="rgba(255, 215, 0, 0.4)"
                   />
 
                   <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>ACCOUNT NUMBER</Text>
@@ -155,7 +155,7 @@ export default function SettingsScreen() {
                     onChangeText={setAccountNumber}
                     keyboardType="number-pad"
                     placeholder="1234567890"
-                    placeholderTextColor="rgba(0, 245, 255, 0.4)"
+                    placeholderTextColor="rgba(255, 215, 0, 0.4)"
                   />
 
                   <Text style={[styles.label, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>IFSC CODE</Text>
@@ -164,7 +164,7 @@ export default function SettingsScreen() {
                     value={ifscCode}
                     onChangeText={setIfscCode}
                     placeholder="SBIN0001234"
-                    placeholderTextColor="rgba(0, 245, 255, 0.4)"
+                    placeholderTextColor="rgba(255, 215, 0, 0.4)"
                   />
                 </>
               )}
@@ -175,7 +175,7 @@ export default function SettingsScreen() {
                 disabled={loading}
               >
                 <LinearGradient
-                  colors={['#9D00FF', '#FF006E']}
+                  colors={['#FFD700', '#D4AF37']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.saveGradient}
@@ -191,14 +191,14 @@ export default function SettingsScreen() {
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>/// SUPPORT</Text>
             <TouchableOpacity style={styles.linkCard} onPress={() => router.push('/help')}>
-              <Ionicons name="help-circle-outline" size={22} color="#00F5FF" />
+              <Ionicons name="help-circle-outline" size={22} color="#FFD700" />
               <Text style={[styles.linkText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>HELP & FAQ</Text>
-              <Ionicons name="chevron-forward" size={18} color="#00F5FF" />
+              <Ionicons name="chevron-forward" size={18} color="#FFD700" />
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={20} color="#FF006E" />
+            <Ionicons name="log-out-outline" size={20} color="#E0115F" />
             <Text style={[styles.logoutText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>LOGOUT</Text>
           </TouchableOpacity>
 
@@ -210,36 +210,36 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0E27' },
+  container: { flex: 1, backgroundColor: '#000000' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
+    borderBottomColor: 'rgba(212, 175, 55, 0.3)',
   },
   backButton: { padding: 8 },
-  title: { fontSize: 20, color: '#FF006E', letterSpacing: 2 },
+  title: { fontSize: 20, color: '#FFD700', letterSpacing: 2 },
   placeholder: { width: 40 },
   keyboardView: { flex: 1 },
   content: { flex: 1 },
   section: { paddingHorizontal: 16, marginTop: 20 },
-  sectionTitle: { fontSize: 13, color: '#FF006E', marginBottom: 12, letterSpacing: 2 },
+  sectionTitle: { fontSize: 13, color: '#D4AF37', marginBottom: 12, letterSpacing: 2 },
   card: {
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(0, 245, 255, 0.35)',
+    borderColor: 'rgba(255, 215, 0, 0.35)',
   },
-  label: { fontSize: 12, color: '#00F5FF', marginTop: 12, marginBottom: 8, letterSpacing: 1 },
+  label: { fontSize: 12, color: '#D4AF37', marginTop: 12, marginBottom: 8, letterSpacing: 1 },
   input: {
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(26,26,26,0.8)',
     borderWidth: 1,
-    borderColor: '#00F5FF',
+    borderColor: '#FFD700',
     borderRadius: 8,
     padding: 12,
-    color: '#00F5FF',
+    color: '#FFD700',
     fontSize: 14,
   },
   typeSelector: { flexDirection: 'row', gap: 8, marginBottom: 8 },
@@ -251,11 +251,11 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
   },
-  typeButtonActive: { borderColor: '#00F5FF', backgroundColor: 'rgba(0, 245, 255, 0.1)' },
-  typeText: { fontSize: 12, color: '#00F5FF' },
+  typeButtonActive: { borderColor: '#FFD700', backgroundColor: 'rgba(255, 215, 0, 0.1)' },
+  typeText: { fontSize: 12, color: '#D4AF37' },
   saveButton: { marginTop: 20, borderRadius: 10, overflow: 'hidden' },
   saveGradient: { paddingVertical: 14, alignItems: 'center' },
-  saveText: { fontSize: 14, color: '#fff', letterSpacing: 1 },
+  saveText: { fontSize: 14, color: '#000', letterSpacing: 1 },
   saveButtonDisabled: { opacity: 0.6 },
   linkCard: {
     flexDirection: 'row',
@@ -264,10 +264,10 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.5)',
+    borderColor: 'rgba(212, 175, 55, 0.5)',
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
-  linkText: { flex: 1, fontSize: 14, color: '#fff' },
+  linkText: { flex: 1, fontSize: 14, color: '#FFFDD0' },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -278,8 +278,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 0, 110, 0.5)',
-    backgroundColor: 'rgba(255, 0, 110, 0.08)',
+    borderColor: 'rgba(224, 17, 95, 0.5)',
+    backgroundColor: 'rgba(224, 17, 95, 0.08)',
   },
-  logoutText: { fontSize: 14, color: '#FF006E', letterSpacing: 1 },
+  logoutText: { fontSize: 14, color: '#E0115F', letterSpacing: 1 },
 });

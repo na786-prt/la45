@@ -1,56 +1,45 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import useCustomFonts from '../hooks/useFonts';
-
-interface ReceiptBet {
-  position: string;
-  betType: string;
-  numbers: string;
-  quantity: number;
-  totalAmount: number;
-  potentialWin: number;
-}
-
-interface ReceiptPayload {
-  gameName: string;
-  placedAt: string;
-  betCount: number;
-  totalAmount: number;
-  potentialWin: number;
-  bets: ReceiptBet[];
-}
 
 export default function BetReceiptScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ data?: string }>();
   const fontsLoaded = useCustomFonts();
-  const { data } = useLocalSearchParams<{ data?: string }>();
-  const [receipt, setReceipt] = useState<ReceiptPayload | null>(null);
+  const [receipt, setReceipt] = useState<any>(null);
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!data) return;
-    try {
-      const parsed = JSON.parse(decodeURIComponent(data));
-      setReceipt(parsed);
-    } catch (error) {
-      setReceipt(null);
+    if (params.data) {
+      try {
+        const decoded = JSON.parse(decodeURIComponent(params.data));
+        setReceipt(decoded);
+      } catch (e) {
+        setReceipt(null);
+      }
     }
-  }, [data]);
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 800,
+      useNativeDriver: true,
+    }).start();
+  }, [params.data]);
 
   if (!receipt) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.emptyState}>
-          <Ionicons name="document-text" size={48} color="#00F5FF" />
-          <Text style={[styles.emptyTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>NO RECEIPT</Text>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="receipt-outline" size={64} color="rgba(255, 215, 0, 0.4)" />
+          <Text style={styles.emptyTitle}>NO RECEIPT</Text>
           <Text style={styles.emptyText}>Your bet receipt will appear here after placing bets.</Text>
-          <TouchableOpacity style={styles.primaryButton} onPress={() => router.replace('/home')}>
-            <LinearGradient colors={['#9D00FF', '#FF006E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryGradient}>
-              <Text style={[styles.primaryButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>GO HOME</Text>
+          <TouchableOpacity style={styles.goHomeButton} onPress={() => router.replace('/home')}>
+            <LinearGradient colors={['#FFD700', '#D4AF37']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.goHomeGradient}>
+              <Text style={styles.goHomeText}>GO HOME</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -61,140 +50,140 @@ export default function BetReceiptScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <LinearGradient
-        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        colors={['rgba(212, 175, 55, 0.3)', 'rgba(183, 110, 121, 0.3)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.header}
       >
-        <TouchableOpacity onPress={() => router.replace('/home')} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
-        </TouchableOpacity>
-        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>BET RECEIPT</Text>
         <View style={styles.placeholder} />
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>BET RECEIPT</Text>
+        <TouchableOpacity onPress={() => router.replace('/home')} style={styles.closeButton}>
+          <Ionicons name="close" size={24} color="#FFD700" />
+        </TouchableOpacity>
       </LinearGradient>
 
-      <ScrollView style={styles.scrollView}>
-        <BlurView intensity={18} tint="dark" style={styles.receiptCard}>
-          <View style={styles.receiptHeader}>
-            <Text style={[styles.gameName, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{receipt.gameName}</Text>
-            <Text style={styles.timestamp}>{new Date(receipt.placedAt).toLocaleString()}</Text>
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+        <Animated.View style={{ opacity: fadeAnim }}>
+          <View style={styles.successContainer}>
+            <View style={styles.successIcon}>
+              <Ionicons name="checkmark-circle" size={64} color="#50C878" />
+            </View>
+            <Text style={[styles.successTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>BETS PLACED!</Text>
+            <Text style={styles.successSubtitle}>Your bets have been successfully submitted</Text>
           </View>
 
-          <View style={styles.summaryRow}>
-            <View style={styles.summaryBox}>
-              <Text style={styles.summaryLabel}>BETS</Text>
-              <Text style={[styles.summaryValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{receipt.betCount}</Text>
+          <BlurView intensity={20} tint="dark" style={styles.summaryCard}>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>GAME</Text>
+              <Text style={[styles.summaryValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{receipt.gameName}</Text>
             </View>
-            <View style={styles.summaryBox}>
-              <Text style={styles.summaryLabel}>TOTAL</Text>
-              <Text style={[styles.summaryValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{receipt.totalAmount}</Text>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>PLACED AT</Text>
+              <Text style={[styles.summaryValue, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{new Date(receipt.placedAt).toLocaleString()}</Text>
             </View>
-            <View style={styles.summaryBox}>
-              <Text style={styles.summaryLabel}>POTENTIAL</Text>
-              <Text style={[styles.summaryValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{receipt.potentialWin}</Text>
-            </View>
-          </View>
-
-          <View style={styles.listSection}>
-            <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>/// BET DETAILS</Text>
-            {receipt.bets.map((bet, index) => (
-              <View key={`${bet.position}-${index}`} style={styles.betRow}>
-                <View>
-                  <Text style={[styles.betText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
-                    {bet.position.toUpperCase()} • {bet.numbers} x{bet.quantity}
-                  </Text>
-                  <Text style={styles.betSub}>{bet.betType.toUpperCase()} BET</Text>
-                </View>
-                <Text style={[styles.betAmount, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{bet.totalAmount}</Text>
+            <View style={styles.divider} />
+            <View style={styles.statsRow}>
+              <View style={styles.statItem}>
+                <Text style={styles.statLabel}>BETS</Text>
+                <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{receipt.betCount}</Text>
               </View>
-            ))}
-          </View>
-        </BlurView>
+              <View style={styles.statItem}>
+                <Text style={styles.statLabel}>TOTAL</Text>
+                <Text style={[styles.statValue, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{receipt.totalAmount}</Text>
+              </View>
+              <View style={styles.statItem}>
+                <Text style={styles.statLabel}>POTENTIAL</Text>
+                <Text style={[styles.statValueGreen, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{receipt.potentialWin}</Text>
+              </View>
+            </View>
+          </BlurView>
 
-        <View style={styles.actionRow}>
-          <TouchableOpacity style={styles.secondaryButton} onPress={() => router.push('/my-bets')}>
-            <Text style={[styles.secondaryButtonText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>MY BETS</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.primaryButton} onPress={() => router.replace('/home')}>
-            <LinearGradient colors={['#9D00FF', '#FF006E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryGradient}>
-              <Text style={[styles.primaryButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>GO HOME</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ height: 40 }} />
+          <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>/// BET DETAILS</Text>
+          {receipt.bets && receipt.bets.map((bet: any, index: number) => (
+            <BlurView key={index} intensity={15} tint="dark" style={styles.betCard}>
+              <View style={styles.betHeader}>
+                <Text style={[styles.betPosition, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{bet.position.toUpperCase()}</Text>
+                <View style={styles.betTypeBadge}>
+                  <Text style={styles.betTypeText}>{bet.betType.toUpperCase()}</Text>
+                </View>
+              </View>
+              <View style={styles.betDetails}>
+                <View style={styles.betDetailRow}>
+                  <Text style={styles.betDetailLabel}>Numbers</Text>
+                  <Text style={[styles.betNumbers, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>{bet.numbers}</Text>
+                </View>
+                <View style={styles.betDetailRow}>
+                  <Text style={styles.betDetailLabel}>Quantity</Text>
+                  <Text style={styles.betDetailValue}>x{bet.quantity}</Text>
+                </View>
+                <View style={styles.betDetailRow}>
+                  <Text style={styles.betDetailLabel}>Amount</Text>
+                  <Text style={[styles.betAmount, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>₹{bet.totalAmount}</Text>
+                </View>
+              </View>
+            </BlurView>
+          ))}
+        </Animated.View>
       </ScrollView>
+
+      <View style={styles.footer}>
+        <TouchableOpacity style={styles.footerButton} onPress={() => router.push('/my-bets')}>
+          <Text style={[styles.footerButtonText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>MY BETS</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.footerButtonPrimary} onPress={() => router.replace('/home')}>
+          <LinearGradient colors={['#FFD700', '#D4AF37']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.footerButtonGradient}>
+            <Text style={[styles.footerButtonPrimaryText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>GO HOME</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0E27' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
-  },
-  backButton: { padding: 8 },
-  title: { fontSize: 18, color: '#FF006E', letterSpacing: 1.5 },
+  container: { flex: 1, backgroundColor: '#000000' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(212, 175, 55, 0.3)' },
   placeholder: { width: 40 },
+  title: { fontSize: 18, color: '#FFD700', letterSpacing: 2 },
+  closeButton: { padding: 8 },
   scrollView: { flex: 1 },
-  receiptCard: {
-    margin: 16,
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 245, 255, 0.3)',
-  },
-  receiptHeader: { marginBottom: 16 },
-  gameName: { fontSize: 18, color: '#00F5FF' },
-  timestamp: { fontSize: 12, color: '#999', marginTop: 6 },
-  summaryRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  summaryBox: {
-    flex: 1,
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.4)',
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    alignItems: 'center',
-  },
-  summaryLabel: { fontSize: 10, color: '#666', letterSpacing: 1 },
-  summaryValue: { fontSize: 12, color: '#00F5FF', marginTop: 6 },
-  listSection: { marginTop: 8 },
-  sectionTitle: { fontSize: 12, color: '#FF006E', letterSpacing: 1.5, marginBottom: 8 },
-  betRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(157, 0, 255, 0.4)',
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    marginBottom: 8,
-  },
-  betText: { fontSize: 12, color: '#fff' },
-  betSub: { fontSize: 10, color: '#666', marginTop: 4 },
-  betAmount: { fontSize: 12, color: '#00F5FF' },
-  actionRow: { flexDirection: 'row', gap: 12, marginHorizontal: 16, marginTop: 8 },
-  secondaryButton: {
-    flex: 1,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#00F5FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-  },
-  secondaryButtonText: { fontSize: 12, color: '#00F5FF', letterSpacing: 1 },
-  primaryButton: { flex: 1, borderRadius: 10, overflow: 'hidden' },
-  primaryGradient: { paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  primaryButtonText: { fontSize: 12, color: '#fff', letterSpacing: 1 },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  emptyTitle: { fontSize: 18, color: '#00F5FF', marginTop: 16, letterSpacing: 2 },
-  emptyText: { fontSize: 12, color: '#999', marginTop: 8, textAlign: 'center' },
+  scrollContent: { padding: 16 },
+  successContainer: { alignItems: 'center', marginBottom: 24 },
+  successIcon: { marginBottom: 12 },
+  successTitle: { fontSize: 24, color: '#50C878', letterSpacing: 2 },
+  successSubtitle: { fontSize: 12, color: '#888', marginTop: 8 },
+  summaryCard: { borderRadius: 16, padding: 16, borderWidth: 1, borderColor: 'rgba(255, 215, 0, 0.3)', marginBottom: 24 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
+  summaryLabel: { fontSize: 11, color: '#888', letterSpacing: 1 },
+  summaryValue: { fontSize: 14, color: '#FFD700' },
+  divider: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginVertical: 12 },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  statItem: { alignItems: 'center' },
+  statLabel: { fontSize: 10, color: '#888', letterSpacing: 1 },
+  statValue: { fontSize: 18, color: '#FFD700', marginTop: 4 },
+  statValueGreen: { fontSize: 18, color: '#50C878', marginTop: 4 },
+  sectionTitle: { fontSize: 13, color: '#D4AF37', marginBottom: 12, letterSpacing: 2 },
+  betCard: { borderRadius: 12, padding: 14, borderWidth: 1, borderColor: 'rgba(212, 175, 55, 0.3)', marginBottom: 10 },
+  betHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  betPosition: { fontSize: 14, color: '#FFD700' },
+  betTypeBadge: { backgroundColor: 'rgba(212, 175, 55, 0.2)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4 },
+  betTypeText: { fontSize: 10, color: '#D4AF37', letterSpacing: 1 },
+  betDetails: { gap: 6 },
+  betDetailRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  betDetailLabel: { fontSize: 12, color: '#888' },
+  betDetailValue: { fontSize: 12, color: '#FFFDD0' },
+  betNumbers: { fontSize: 16, color: '#FFD700', letterSpacing: 4 },
+  betAmount: { fontSize: 14, color: '#50C878' },
+  footer: { flexDirection: 'row', gap: 12, padding: 16, borderTopWidth: 1, borderTopColor: 'rgba(212, 175, 55, 0.3)' },
+  footerButton: { flex: 1, paddingVertical: 14, borderRadius: 10, borderWidth: 1, borderColor: '#D4AF37', alignItems: 'center' },
+  footerButtonText: { fontSize: 14, color: '#D4AF37', letterSpacing: 1 },
+  footerButtonPrimary: { flex: 1, borderRadius: 10, overflow: 'hidden' },
+  footerButtonGradient: { paddingVertical: 14, alignItems: 'center' },
+  footerButtonPrimaryText: { fontSize: 14, color: '#000', letterSpacing: 1 },
+  emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  emptyTitle: { fontSize: 20, color: '#FFD700', marginTop: 16, letterSpacing: 2 },
+  emptyText: { fontSize: 12, color: '#888', marginTop: 8, textAlign: 'center' },
+  goHomeButton: { marginTop: 24, borderRadius: 10, overflow: 'hidden' },
+  goHomeGradient: { paddingVertical: 14, paddingHorizontal: 32 },
+  goHomeText: { fontSize: 12, color: '#000', letterSpacing: 1 },
 });
