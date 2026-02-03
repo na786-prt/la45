@@ -223,18 +223,13 @@ export default function HomeScreen() {
           <Text style={styles.navText}>Wallet</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity style={styles.navItem} onPress={() => {
-          if (isAdmin) {
-            router.push('/77786/dashboard');
-          } else {
-            router.push('/results');
-          }
-        }}>
+        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/settings')}>
           <Ionicons name="person-outline" size={24} color="#999" />
           <Text style={styles.navText}>More</Text>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
