@@ -3,9 +3,13 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import useCustomFonts from '../hooks/useFonts';
 
 export default function HelpScreen() {
   const router = useRouter();
+  const fontsLoaded = useCustomFonts();
 
   const faqs = [
     {
@@ -52,43 +56,48 @@ export default function HelpScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+      <LinearGradient
+        colors={['rgba(157, 0, 255, 0.3)', 'rgba(255, 0, 110, 0.3)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.header}
+      >
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#00F5FF" />
         </TouchableOpacity>
-        <Text style={styles.title}>Help & FAQ</Text>
+        <Text style={[styles.title, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>HELP & FAQ</Text>
         <View style={styles.placeholder} />
-      </View>
+      </LinearGradient>
 
       <ScrollView style={styles.content}>
-        <View style={styles.introCard}>
-          <Ionicons name="help-circle" size={48} color="#8B5CF6" />
-          <Text style={styles.introTitle}>How can we help you?</Text>
-          <Text style={styles.introText}>
+        <BlurView intensity={16} tint="dark" style={styles.introCard}>
+          <Ionicons name="help-circle" size={40} color="#00F5FF" />
+          <Text style={[styles.introTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>Need Assistance?</Text>
+          <Text style={[styles.introText, fontsLoaded && { fontFamily: 'Rajdhani' }]}>
             Find answers to frequently asked questions below
           </Text>
-        </View>
+        </BlurView>
 
         {faqs.map((faq, index) => (
-          <View key={index} style={styles.faqCard}>
+          <BlurView key={index} intensity={12} tint="dark" style={styles.faqCard}>
             <View style={styles.faqQuestion}>
-              <Ionicons name="help-circle-outline" size={20} color="#8B5CF6" />
-              <Text style={styles.questionText}>{faq.question}</Text>
+              <Ionicons name="help-circle-outline" size={18} color="#00F5FF" />
+              <Text style={[styles.questionText, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>{faq.question}</Text>
             </View>
-            <Text style={styles.answerText}>{faq.answer}</Text>
-          </View>
+            <Text style={[styles.answerText, fontsLoaded && { fontFamily: 'Rajdhani' }]}>{faq.answer}</Text>
+          </BlurView>
         ))}
 
-        <View style={styles.contactCard}>
-          <Text style={styles.contactTitle}>Still need help?</Text>
-          <Text style={styles.contactText}>
+        <LinearGradient colors={['rgba(157, 0, 255, 0.3)', 'rgba(0, 245, 255, 0.25)']} style={styles.contactCard}>
+          <Text style={[styles.contactTitle, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>Still need help?</Text>
+          <Text style={[styles.contactText, fontsLoaded && { fontFamily: 'Rajdhani' }]}>
             Contact our support team
           </Text>
           <TouchableOpacity style={styles.contactButton}>
-            <Ionicons name="chatbubbles" size={20} color="#fff" />
-            <Text style={styles.contactButtonText}>Contact Support</Text>
+            <Ionicons name="chatbubbles" size={18} color="#0A0E27" />
+            <Text style={[styles.contactButtonText, fontsLoaded && { fontFamily: 'Orbitron-Bold' }]}>CONTACT SUPPORT</Text>
           </TouchableOpacity>
-        </View>
+        </LinearGradient>
 
         <View style={{ height: 50 }} />
       </ScrollView>
@@ -99,7 +108,7 @@ export default function HelpScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#0A0E27',
   },
   header: {
     flexDirection: 'row',
@@ -107,12 +116,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
+    borderBottomColor: 'rgba(255, 0, 110, 0.3)',
   },
+  backButton: { padding: 8 },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontSize: 18,
+    color: '#FF006E',
+    letterSpacing: 1.5,
   },
   placeholder: {
     width: 40,
@@ -125,13 +135,13 @@ const styles = StyleSheet.create({
     padding: 32,
     marginHorizontal: 16,
     marginTop: 16,
-    backgroundColor: '#1a1a1a',
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 245, 255, 0.3)',
   },
   introTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontSize: 18,
+    color: '#00F5FF',
     marginTop: 16,
   },
   introText: {
@@ -141,11 +151,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   faqCard: {
-    backgroundColor: '#1a1a1a',
     marginHorizontal: 16,
     marginTop: 12,
     padding: 16,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(157, 0, 255, 0.35)',
   },
   faqQuestion: {
     flexDirection: 'row',
@@ -155,8 +166,7 @@ const styles = StyleSheet.create({
   },
   questionText: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
     color: '#fff',
   },
   answerText: {
@@ -166,16 +176,16 @@ const styles = StyleSheet.create({
     marginLeft: 28,
   },
   contactCard: {
-    backgroundColor: '#8B5CF6',
     marginHorizontal: 16,
     marginTop: 24,
     padding: 24,
     borderRadius: 16,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 245, 255, 0.3)',
   },
   contactTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 16,
     color: '#fff',
   },
   contactText: {
@@ -187,7 +197,7 @@ const styles = StyleSheet.create({
   contactButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: '#00F5FF',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
@@ -195,8 +205,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   contactButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#8B5CF6',
+    fontSize: 12,
+    color: '#0A0E27',
+    letterSpacing: 1,
   },
 });
