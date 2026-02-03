@@ -1060,9 +1060,21 @@ async def get_bet_reports(
     
     # Bet type breakdown
     bet_type_stats = {
-        "single": {"quantity": 0, "amount": 0, "win": 0, "types": {"A": 0, "B": 0, "C": 0}},
-        "double": {"quantity": 0, "amount": 0, "win": 0, "types": {"AB": 0, "BC": 0, "AC": 0}},
-        "triple": {"quantity": 0, "amount": 0, "win": 0, "types": {"ABC": 0}}
+        "single": {
+            "quantity": 0, "amount": 0, "win": 0, 
+            "types": {"A": 0, "B": 0, "C": 0},
+            "numbers": {"A": {}, "B": {}, "C": {}}  # Track actual numbers bet
+        },
+        "double": {
+            "quantity": 0, "amount": 0, "win": 0, 
+            "types": {"AB": 0, "BC": 0, "AC": 0},
+            "numbers": {"AB": {}, "BC": {}, "AC": {}}  # Track actual number combinations
+        },
+        "triple": {
+            "quantity": 0, "amount": 0, "win": 0, 
+            "types": {"ABC": 0},
+            "numbers": {"ABC": {}}  # Track actual 3-digit combinations
+        }
     }
     
     for bet in bets:
