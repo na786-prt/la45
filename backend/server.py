@@ -974,6 +974,128 @@ async def get_public_app_control():
         }
     return {"mode": "normal", "message": "", "bettingEnabled": True, "walletEnabled": True, "withdrawEnabled": True}
 
+# ============ NEW ADMIN FEATURES ============
+
+# Admin: Get all users
+@api_router.get("/admin/users")
+async def get_all_users(admin = Depends(get_admin_user)):
+    """Get all users with their details"""
+    users = await db.users.find({"is_admin": {"$ne": True}}).sort("created_at", -1).to_list(500)
+    result = []
+    for user in users:
+        result.append({
+            "_id": str(user['_id']),
+            "mobile": user.get('mobile'),
+            "wallet_balance": user.get('wallet_balance', 0),
+            "created_at": user.get('created_at'),
+            "last_login": user.get('last_login')
+        })
+    return result
+
+# Admin: Update user balance
+class UpdateUserBalanceRequest(BaseModel):
+    user_id: str
+    new_balance: float
+    reason: str
+
+@api_router.post("/admin/users/update-balance")
+async def update_user_balance(request: UpdateUserBalanceRequest, admin = Depends(get_admin_user)):
+    """Update user wallet balance"""
+    user = await db.users.find_one({"_id": ObjectId(request.user_id)})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    old_balance = user.get('wallet_balance', 0)
+    
+    await db.users.update_one(
+        {"_id": ObjectId(request.user_id)},
+        {"$set": {"wallet_balance": request.new_balance}}
+    )
+    
+    # Log the admin action
+    await db.admin_logs.insert_one({
+        "action": "balance_update",
+        "user_id": ObjectId(request.user_id),
+        "old_balance": old_balance,
+        "new_balance": request.new_balance,
+        "reason": request.reason,
+        "admin_id": admin['_id'],
+        "created_at": datetime.utcnow()
+    })
+    
+    return {"success": True, "message": f"Balance updated from ₹{old_balance} to ₹{request.new_balance}"}
+
+# Admin: Get lottery-wise and date-wise reports
+@api_router.get("/admin/reports/bets")
+async def get_bet_reports(
+    lottery_id: str = None,
+    date_from: str = None,
+    date_to: str = None,
+    admin = Depends(get_admin_user)
+):
+    """Get bet reports filtered by lottery and date"""
+    query = {}
+    
+    if lottery_id:
+        query["lottery_id"] = ObjectId(lottery_id)
+    
+    if date_from:
+        query["result_date"] = {"$gte": date_from}
+    if date_to:
+        if "result_date" in query:
+            query["result_date"]["$lte"] = date_to
+        else:
+            query["result_date"] = {"$lte": date_to}
+    
+    bets = await db.bets.find(query).sort("created_at", -1).to_list(1000)
+    
+    # Group by lottery
+    lottery_stats = {}
+    total_amount = 0
+    total_win_amount = 0
+    
+    for bet in bets:
+        lottery_name = bet.get('lottery_name', 'Unknown')
+        if lottery_name not in lottery_stats:
+            lottery_stats[lottery_name] = {
+                "total_bets": 0,
+                "total_amount": 0,
+                "total_win": 0,
+                "pending": 0,
+                "won": 0,
+                "lost": 0
+            }
+        
+        lottery_stats[lottery_name]["total_bets"] += 1
+        lottery_stats[lottery_name]["total_amount"] += bet.get('bet_amount', 0)
+        lottery_stats[lottery_name]["total_win"] += bet.get('win_amount', 0)
+        
+        status = bet.get('status', 'pending')
+        if status == 'pending':
+            lottery_stats[lottery_name]["pending"] += 1
+        elif status in ['win', 'partial_win']:
+            lottery_stats[lottery_name]["won"] += 1
+        else:
+            lottery_stats[lottery_name]["lost"] += 1
+        
+        total_amount += bet.get('bet_amount', 0)
+        total_win_amount += bet.get('win_amount', 0)
+    
+    return {
+        "lottery_stats": lottery_stats,
+        "total_bets": len(bets),
+        "total_amount": total_amount,
+        "total_win_amount": total_win_amount,
+        "profit": total_amount - total_win_amount
+    }
+
+# Admin: Get result history with save confirmation
+@api_router.get("/admin/results-history")
+async def get_results_history(admin = Depends(get_admin_user)):
+    """Get all declared results"""
+    results = await db.results.find({}).sort("entered_at", -1).to_list(100)
+    return [serialize_doc(r) for r in results]
+
 # Include router
 app.include_router(api_router)
 
