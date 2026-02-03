@@ -562,7 +562,7 @@ export default function BetScreen() {
                     disabled={loading}
                   >
                     <LinearGradient
-                      colors={['#FF006E', '#9D00FF']}
+                      colors={['#FFD700', '#D4AF37']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                       style={styles.placeAllGradient}
@@ -642,7 +642,7 @@ export default function BetScreen() {
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.modalConfirm, loading && styles.modalConfirmDisabled]} onPress={submitBets} disabled={loading}>
                   <LinearGradient
-                    colors={['#FF006E', '#9D00FF']}
+                    colors={['#FFD700', '#D4AF37']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                     style={styles.modalConfirmGradient}
