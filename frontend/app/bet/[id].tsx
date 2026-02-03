@@ -92,7 +92,8 @@ export default function BetScreen() {
     ).start();
   }, []);
 
-  const glowIntensity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] });\n  const scanPosition = scanAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 300] });
+  const glowIntensity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] });
+  const scanPosition = scanAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 300] });
 
   useEffect(() => {
     loadData();
