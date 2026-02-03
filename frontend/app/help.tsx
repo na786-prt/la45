@@ -22,11 +22,11 @@ export default function HelpScreen() {
     },
     {
       question: 'How do I add money to my wallet?',
-      answer: 'Tap "ADD" button, enter amount, make UPI payment, upload screenshot with reference number. Admin will approve within 24 hours.',
+      answer: 'Open Wallet → Add Money, pay to the shown UPI ID, then submit the amount and UTR/transaction ID. Admin will approve shortly.',
     },
     {
       question: 'How long does withdrawal take?',
-      answer: 'Withdrawals are processed within 24-48 hours after admin approval. Minimum withdrawal is ₹100.',
+      answer: 'Withdrawals are processed within 24-48 hours after admin approval. Minimum withdrawal is ₹300 with a 3% fee.',
     },
     {
       question: 'What are the bet types?',
