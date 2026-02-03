@@ -13,7 +13,6 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../utils/api';
 import { useAuthStore } from '../store/authStore';
-import useCustomFonts from '../hooks/useFonts';
 
 interface Game {
   _id: string;
