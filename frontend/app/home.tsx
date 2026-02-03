@@ -546,6 +546,33 @@ const styles = StyleSheet.create({
     color: '#9D00FF',
     transform: [{ rotate: '-45deg' }],
   },
+  quickActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginHorizontal: 16,
+    marginBottom: 8,
+  },
+  quickActionCard: {
+    flex: 1,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  quickActionBlur: {
+    borderRadius: 10,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 245, 255, 0.25)',
+  },
+  quickActionGradient: {
+    paddingVertical: 10,
+    alignItems: 'center',
+    gap: 4,
+  },
+  quickActionText: {
+    fontSize: 10,
+    color: '#fff',
+    letterSpacing: 1,
+  },
   scrollView: {
     flex: 1,
   },
