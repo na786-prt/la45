@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   RefreshControl,
   Alert,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -17,8 +16,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import api from '../utils/api';
 import { useAuthStore } from '../store/authStore';
 import useCustomFonts from '../hooks/useFonts';
-import InstallPrompt from './components/InstallPrompt';
-import { useServiceWorker } from '../hooks/usePWA';
 
 interface Game {
   _id: string;
@@ -38,20 +35,11 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [appControl, setAppControl] = useState<any>(null);
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
-  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
 
-  // Register service worker for PWA
-  useServiceWorker();
+
 
   useEffect(() => {
     loadData();
-    // Show install prompt after 10 seconds on web
-    if (Platform.OS === 'web') {
-      const timer = setTimeout(() => {
-        setShowInstallPrompt(true);
-      }, 10000);
-      return () => clearTimeout(timer);
-    }
   }, []);
 
   useEffect(() => {
@@ -414,10 +402,7 @@ export default function HomeScreen() {
         </BlurView>
       </SafeAreaView>
 
-      {/* PWA Install Prompt */}
-      {Platform.OS === 'web' && showInstallPrompt && (
-        <InstallPrompt onDismiss={() => setShowInstallPrompt(false)} />
-      )}
+
     </View>
   );
 }
