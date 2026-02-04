@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   Alert,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -16,6 +17,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import api from '../utils/api';
 import { useAuthStore } from '../store/authStore';
 import useCustomFonts from '../hooks/useFonts';
+import InstallPrompt from './components/InstallPrompt';
+import { useServiceWorker } from '../hooks/usePWA';
 
 interface Game {
   _id: string;
@@ -35,9 +38,20 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [appControl, setAppControl] = useState<any>(null);
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+
+  // Register service worker for PWA
+  useServiceWorker();
 
   useEffect(() => {
     loadData();
+    // Show install prompt after 10 seconds on web
+    if (Platform.OS === 'web') {
+      const timer = setTimeout(() => {
+        setShowInstallPrompt(true);
+      }, 10000);
+      return () => clearTimeout(timer);
+    }
   }, []);
 
   useEffect(() => {
@@ -59,30 +73,45 @@ export default function HomeScreen() {
       setAppControl(controlRes.data);
     } catch (error: any) {
       console.error('Failed to load data:', error);
+      const errorMessage = error?.response?.data?.detail || error?.message || 'Failed to load data. Please try again.';
+      Alert.alert('Connection Error', errorMessage, [
+        { text: 'Retry', onPress: () => loadData() },
+        { text: 'Cancel', style: 'cancel' }
+      ]);
     }
   };
 
   const updateTimers = () => {
-    const now = new Date();
     const newTimers: { [key: string]: string } = {};
     
     games.forEach((game) => {
-      const [hours, minutes] = game.result_time.split(':').map(Number);
-      const resultTime = new Date();
-      resultTime.setHours(hours, minutes, 0, 0);
-      
-      const cutoffTime = new Date(resultTime.getTime() - game.cutoff_minutes_before * 60000);
-      
-      if (now < cutoffTime) {
-        const diff = cutoffTime.getTime() - now.getTime();
-        const hrs = Math.floor(diff / (1000 * 60 * 60));
-        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const secs = Math.floor((diff % (1000 * 60)) / 1000);
-        newTimers[game._id] = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-      } else if (now < resultTime) {
+      // Use backend-provided is_betting_open flag for betting status
+      if (!game.is_betting_open) {
+        // Check if result is declared (backend doesn't have this flag, assume based on time)
         newTimers[game._id] = 'BETTING CLOSED';
+        return;
+      }
+      
+      // Parse cutoff_time from backend (format: HH:MM in IST)
+      if (game.cutoff_time) {
+        const now = new Date();
+        const [hours, minutes] = game.cutoff_time.split(':').map(Number);
+        
+        // Create cutoff time for today in local time
+        const cutoffTime = new Date();
+        cutoffTime.setHours(hours, minutes, 0, 0);
+        
+        if (now < cutoffTime) {
+          const diff = cutoffTime.getTime() - now.getTime();
+          const hrs = Math.floor(diff / (1000 * 60 * 60));
+          const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+          const secs = Math.floor((diff % (1000 * 60)) / 1000);
+          newTimers[game._id] = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        } else {
+          newTimers[game._id] = 'BETTING CLOSED';
+        }
       } else {
-        newTimers[game._id] = 'RESULT DECLARED';
+        newTimers[game._id] = 'LOADING...';
       }
     });
     
@@ -384,6 +413,11 @@ export default function HomeScreen() {
           </LinearGradient>
         </BlurView>
       </SafeAreaView>
+
+      {/* PWA Install Prompt */}
+      {Platform.OS === 'web' && showInstallPrompt && (
+        <InstallPrompt onDismiss={() => setShowInstallPrompt(false)} />
+      )}
     </View>
   );
 }

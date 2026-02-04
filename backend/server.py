@@ -151,6 +151,16 @@ async def get_current_user(authorization: Optional[str] = Header(None)):
     if not user:
         raise HTTPException(status_code=401, detail="Invalid session")
     
+    # Check session expiry (24 hour expiry)
+    session_expires_at = user.get('session_expires_at')
+    if session_expires_at and session_expires_at < datetime.utcnow():
+        # Clear expired session
+        await db.users.update_one(
+            {"_id": user['_id']},
+            {"$unset": {"session_token": "", "session_expires_at": ""}}
+        )
+        raise HTTPException(status_code=401, detail="Session expired. Please login again.")
+    
     return serialize_doc(user)
 
 async def get_admin_user(authorization: Optional[str] = Header(None)):
@@ -203,18 +213,37 @@ async def init_games():
 # Auth Endpoints
 @api_router.post("/auth/send-otp")
 async def send_otp(request: SendOTPRequest):
-    # Mock OTP - always return success
-    return {"success": True, "message": "OTP sent successfully", "mock_otp": "123456"}
+    # Generate and store OTP (implement OTP storage with expiry)
+    # For now, return success without exposing OTP in response
+    import random
+    otp = str(random.randint(100000, 999999))
+    # Store OTP with expiry (implement with Redis or MongoDB)
+    await db.otps.update_one(
+        {"mobile": request.mobile},
+        {"$set": {"otp": otp, "expires_at": datetime.utcnow() + timedelta(minutes=5)}},
+        upsert=True
+    )
+    return {"success": True, "message": "OTP sent successfully"}
 
 @api_router.post("/auth/verify-otp")
 async def verify_otp(request: VerifyOTPRequest):
-    # Mock verification - accept 123456 or any 6 digit
-    if len(request.otp) == 6:
-        user = await db.users.find_one({"mobile": request.mobile})
-        if user:
-            return {"success": True, "has_mpin": True, "is_admin": user.get('is_admin', False)}
-        return {"success": True, "has_mpin": False, "is_admin": False}
-    return {"success": False, "message": "Invalid OTP"}
+    # Verify OTP against stored value
+    otp_record = await db.otps.find_one({"mobile": request.mobile})
+    if not otp_record:
+        return {"success": False, "message": "OTP not found or expired"}
+    
+    # Check expiry
+    if otp_record.get('expires_at') and otp_record['expires_at'] < datetime.utcnow():
+        return {"success": False, "message": "OTP expired"}
+    
+    # Verify OTP
+    if otp_record['otp'] != request.otp:
+        return {"success": False, "message": "Invalid OTP"}
+    
+    user = await db.users.find_one({"mobile": request.mobile})
+    if user:
+        return {"success": True, "has_mpin": True, "is_admin": user.get('is_admin', False)}
+    return {"success": True, "has_mpin": False, "is_admin": False}
 
 @api_router.post("/auth/create-mpin")
 async def create_mpin(request: CreateMPINRequest):
@@ -223,18 +252,20 @@ async def create_mpin(request: CreateMPINRequest):
         raise HTTPException(status_code=400, detail="User already exists")
     
     session_token = secrets.token_urlsafe(32)
+    session_expires_at = datetime.utcnow() + timedelta(hours=24)
     user_doc = {
         "mobile": request.mobile,
         "mpin": hash_password(request.mpin),
         "wallet_balance": 0.0,
         "is_admin": False,
         "session_token": session_token,
+        "session_expires_at": session_expires_at,
         "created_at": datetime.utcnow(),
         "last_login": datetime.utcnow()
     }
     await db.users.insert_one(user_doc)
     
-    return {"success": True, "session_token": session_token}
+    return {"success": True, "session_token": session_token, "expires_at": session_expires_at.isoformat()}
 
 @api_router.post("/auth/login-mpin")
 async def login_mpin(request: LoginMPINRequest):
@@ -242,17 +273,23 @@ async def login_mpin(request: LoginMPINRequest):
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
-    # MOCKED: Accept any 6-digit MPIN for testing
+    # Validate MPIN length
     if len(request.mpin) != 6:
         raise HTTPException(status_code=401, detail="MPIN must be 6 digits")
     
+    # Verify MPIN hash
+    expected_hash = user.get('mpin')
+    if not expected_hash or expected_hash != hash_password(request.mpin):
+        raise HTTPException(status_code=401, detail="Invalid MPIN")
+    
     session_token = secrets.token_urlsafe(32)
+    session_expires_at = datetime.utcnow() + timedelta(hours=24)
     await db.users.update_one(
         {"_id": user['_id']},
-        {"$set": {"session_token": session_token, "last_login": datetime.utcnow()}}
+        {"$set": {"session_token": session_token, "session_expires_at": session_expires_at, "last_login": datetime.utcnow()}}
     )
     
-    return {"success": True, "session_token": session_token, "is_admin": user.get('is_admin', False)}
+    return {"success": True, "session_token": session_token, "expires_at": session_expires_at.isoformat(), "is_admin": user.get('is_admin', False)}
 
 @api_router.post("/auth/admin-login")
 async def admin_login(request: AdminLoginRequest):
@@ -265,12 +302,13 @@ async def admin_login(request: AdminLoginRequest):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
     session_token = secrets.token_urlsafe(32)
+    session_expires_at = datetime.utcnow() + timedelta(hours=24)
     await db.users.update_one(
         {"_id": user['_id']},
-        {"$set": {"session_token": session_token, "last_login": datetime.utcnow()}}
+        {"$set": {"session_token": session_token, "session_expires_at": session_expires_at, "last_login": datetime.utcnow()}}
     )
     
-    return {"success": True, "session_token": session_token}
+    return {"success": True, "session_token": session_token, "expires_at": session_expires_at.isoformat()}
 
 @api_router.get("/auth/me")
 async def get_me(user = Depends(get_current_user)):
@@ -486,15 +524,22 @@ async def place_bet(request: PlaceBetRequest, user = Depends(get_current_user)):
     
     bet_amount = bet_amounts[request.bet_type] * quantity
     
-    # Check balance
-    if user['wallet_balance'] < bet_amount:
-        raise HTTPException(status_code=400, detail="Insufficient balance")
-    
-    # Deduct amount
-    await db.users.update_one(
-        {"_id": ObjectId(user['_id'])},
+    # Atomic balance check and deduction to prevent race conditions
+    # Only deduct if balance is sufficient
+    update_result = await db.users.update_one(
+        {
+            "_id": ObjectId(user['_id']),
+            "wallet_balance": {"$gte": bet_amount}
+        },
         {"$inc": {"wallet_balance": -bet_amount}}
     )
+    
+    if update_result.matched_count == 0:
+        raise HTTPException(status_code=400, detail="Insufficient balance or invalid user")
+    
+    # Get updated balance
+    updated_user = await db.users.find_one({"_id": ObjectId(user['_id'])})
+    new_balance = updated_user['wallet_balance']
     
     # Create transaction
     await db.transactions.insert_one({
@@ -521,7 +566,7 @@ async def place_bet(request: PlaceBetRequest, user = Depends(get_current_user)):
     }
     result = await db.bets.insert_one(bet_doc)
     
-    return {"success": True, "bet_id": str(result.inserted_id), "new_balance": user['wallet_balance'] - bet_amount}
+    return {"success": True, "bet_id": str(result.inserted_id), "new_balance": new_balance}
 
 @api_router.get("/bets/my-bets")
 async def get_my_bets(user = Depends(get_current_user)):
@@ -652,7 +697,7 @@ async def settle_bets(lottery_id: str, result_date: str, winning_digits: str):
         # Credit winnings
         if win_amount > 0:
             await db.users.update_one(
-                {"_id": ObjectId(bet['user_id'])},
+                {"_id": bet['user_id']},
                 {"$inc": {"wallet_balance": win_amount}}
             )
             
@@ -1274,7 +1319,7 @@ async def export_reports_csv(
 @api_router.get("/admin/results-history")
 async def get_results_history(admin = Depends(get_admin_user)):
     """Get all declared results"""
-    results = await db.results.find({}).sort("entered_at", -1).to_list(100)
+    results = await db.lottery_results.find({}).sort("entered_at", -1).to_list(100)
     return [serialize_doc(r) for r in results]
 
 # Include router
