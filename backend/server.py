@@ -100,27 +100,11 @@ class ApproveDepositRequest(BaseModel):
     action: str  # 'approve' or 'reject'
     admin_note: Optional[str] = ''
 
-class ApproveWithdrawalRequestModel(BaseModel):
+class ApproveWithdrawalRequest(BaseModel):
+    """Used for approving withdrawal requests - handles transaction_id"""
     request_id: str
     action: str  # 'approve' or 'reject'
     transaction_id: Optional[str] = None
-    admin_note: Optional[str] = ''
-
-# Betting Models
-class PlaceBetRequest(BaseModel):
-    lottery_id: str
-    bet_type: str  # 'single', 'double', 'triple'
-    numbers: str  # '5', '34', '834'
-    quantity: Optional[int] = 1  # Quantity multiplier
-
-# Admin Models
-class EnterResultRequest(BaseModel):
-    lottery_id: str
-    official_number: str
-
-class ApproveWithdrawalRequest(BaseModel):
-    transaction_id: str
-    action: str  # 'approve' or 'reject'
     admin_note: Optional[str] = ''
 
 class UpdateAppControlRequest(BaseModel):
@@ -141,6 +125,10 @@ class UpdateGameRequest(BaseModel):
     result_time: Optional[str]
     cutoff_minutes_before: Optional[int]
     is_active: Optional[bool]
+
+class EnterResultRequest(BaseModel):
+    lottery_id: str
+    official_number: str
 
 # Auth dependency
 async def get_current_user(authorization: Optional[str] = Header(None)):
@@ -210,20 +198,69 @@ async def init_games():
         ]
         await db.games.insert_many(default_games)
 
+# Rate limiting helper - in-memory cache for OTP rate limiting
+# In production, use Redis for distributed rate limiting
+OTP_RATE_LIMIT_CACHE = {}
+
+def check_otp_rate_limit(mobile: str, max_otp: int = 3, window_minutes: int = 60) -> tuple[bool, int]:
+    """
+    Check if mobile number has exceeded OTP rate limit.
+    Returns (is_allowed, remaining_otp_count)
+    """
+    now = datetime.utcnow()
+    window_start = now - timedelta(minutes=window_minutes)
+    
+    # Clean old entries
+    for key in list(OTP_RATE_LIMIT_CACHE.keys()):
+        if OTP_RATE_LIMIT_CACHE[key]['first_otp_time'] < window_start:
+            del OTP_RATE_LIMIT_CACHE[key]
+    
+    # Check or initialize rate limit for this mobile
+    if mobile not in OTP_RATE_LIMIT_CACHE:
+        OTP_RATE_LIMIT_CACHE[mobile] = {
+            'first_otp_time': now,
+            'otp_count': 0
+        }
+    
+    entry = OTP_RATE_LIMIT_CACHE[mobile]
+    remaining = max_otp - entry['otp_count']
+    
+    if remaining <= 0:
+        return False, 0
+    
+    return True, remaining
+
+def increment_otp_count(mobile: str):
+    """Increment OTP count for rate limiting"""
+    if mobile in OTP_RATE_LIMIT_CACHE:
+        OTP_RATE_LIMIT_CACHE[mobile]['otp_count'] += 1
+
 # Auth Endpoints
 @api_router.post("/auth/send-otp")
 async def send_otp(request: SendOTPRequest):
-    # Generate and store OTP (implement OTP storage with expiry)
-    # For now, return success without exposing OTP in response
+    # Validate mobile format (Indian mobile numbers)
+    if not request.mobile.isdigit() or len(request.mobile) != 10:
+        raise HTTPException(status_code=400, detail="Invalid mobile number format")
+    
+    # Check rate limit
+    is_allowed, remaining = check_otp_rate_limit(request.mobile)
+    if not is_allowed:
+        raise HTTPException(status_code= 429, detail="Too many OTP requests. Please try again after 1 hour.")
+    
     import random
     otp = str(random.randint(100000, 999999))
-    # Store OTP with expiry (implement with Redis or MongoDB)
+    
+    # Store OTP with expiry
     await db.otps.update_one(
         {"mobile": request.mobile},
         {"$set": {"otp": otp, "expires_at": datetime.utcnow() + timedelta(minutes=5)}},
         upsert=True
     )
-    return {"success": True, "message": "OTP sent successfully"}
+    
+    # Increment rate limit counter
+    increment_otp_count(request.mobile)
+    
+    return {"success": True, "message": "OTP sent successfully", "remaining_otp": remaining - 1}
 
 @api_router.post("/auth/verify-otp")
 async def verify_otp(request: VerifyOTPRequest):
@@ -473,11 +510,135 @@ async def get_active_games(user = Depends(get_current_user)):
         result_time_today = now.replace(hour=result_hour, minute=result_min, second=0, microsecond=0)
         cutoff_time = result_time_today - timedelta(minutes=game['cutoff_minutes_before'])
         
+        if now < cutoff_time:
+            time_diff = (cutoff_time - now).total_seconds()
+            game['countdown_seconds'] = int(time_diff)
+        else:
+            game['countdown_seconds'] = 0
+        
         game['is_betting_open'] = now < cutoff_time
         game['cutoff_time'] = cutoff_time.strftime('%H:%M')
         result.append(game)
     
     return result
+
+# Batch bet placement model and endpoint
+class BatchPlaceBetsRequest(BaseModel):
+    lottery_id: str
+    bets: List[dict]  # Each bet: {bet_type, numbers, quantity}
+
+@api_router.post("/bets/place-batch")
+async def place_bet_batch(request: BatchPlaceBetsRequest, user = Depends(get_current_user)):
+    """Place multiple bets atomically - all bets succeed or all fail"""
+    control = await db.app_control.find_one({"_id": "status"})
+    if not control.get('bettingEnabled'):
+        raise HTTPException(status_code=403, detail="Betting is disabled")
+    
+    # Get game
+    game = await db.games.find_one({"_id": ObjectId(request.lottery_id)})
+    if not game:
+        raise HTTPException(status_code=404, detail="Game not found")
+    
+    # Check if betting is open
+    now = datetime.utcnow() + timedelta(hours=5, minutes=30)
+    result_hour, result_min = map(int, game['result_time'].split(':'))
+    result_time_today = now.replace(hour=result_hour, minute=result_min, second=0, microsecond=0)
+    cutoff_time = result_time_today - timedelta(minutes=game['cutoff_minutes_before'])
+    
+    if now >= cutoff_time:
+        raise HTTPException(status_code=400, detail="Betting closed for this draw")
+    
+    # Validate all bets and calculate total amount
+    bet_amounts = {'single': 11, 'double': 12, 'triple': 22}
+    potential_wins = {'single': 100, 'double': 1000, 'triple': 10000}
+    
+    total_amount = 0
+    validated_bets = []
+    
+    for bet in request.bets:
+        bet_type = bet.get('bet_type')
+        numbers = bet.get('numbers', '')
+        quantity = bet.get('quantity', 1)
+        
+        if bet_type not in bet_amounts:
+            raise HTTPException(status_code=400, detail=f"Invalid bet type: {bet_type}")
+        
+        if quantity < 1 or quantity > 100:
+            raise HTTPException(status_code=400, detail="Quantity must be between 1 and 100")
+        
+        if bet_type == 'single' and len(numbers) != 1:
+            raise HTTPException(status_code=400, detail="Single digit bet requires 1 digit")
+        if bet_type == 'double' and len(numbers) != 2:
+            raise HTTPException(status_code=400, detail="Double digit bet requires 2 digits")
+        if bet_type == 'triple' and len(numbers) != 3:
+            raise HTTPException(status_code=400, detail="Triple digit bet requires 3 digits")
+        
+        if not numbers.isdigit():
+            raise HTTPException(status_code=400, detail="Numbers must be digits")
+        
+        bet_amount = bet_amounts[bet_type] * quantity
+        total_amount += bet_amount
+        
+        validated_bets.append({
+            'bet_type': bet_type,
+            'numbers': numbers,
+            'quantity': quantity,
+            'bet_amount': bet_amount,
+            'potential_win': potential_wins[bet_type] * quantity
+        })
+    
+    # Atomic balance deduction
+    update_result = await db.users.update_one(
+        {
+            "_id": ObjectId(user['_id']),
+            "wallet_balance": {"$gte": total_amount}
+        },
+        {"$inc": {"wallet_balance": -total_amount}}
+    )
+    
+    if update_result.matched_count == 0:
+        raise HTTPException(status_code= 400, detail=f"Insufficient balance. Required: ₹{total_amount}")
+    
+    # Get updated balance
+    updated_user = await db.users.find_one({"_id": ObjectId(user['_id'])})
+    new_balance = updated_user['wallet_balance']
+    
+    # Create transaction for total amount
+    await db.transactions.insert_one({
+        "user_id": user['_id'],
+        "type": "bet_debit",
+        "amount": total_amount,
+        "status": "completed",
+        "bet_count": len(validated_bets),
+        "created_at": datetime.utcnow()
+    })
+    
+    # Create all bets
+    bet_ids = []
+    for bet in validated_bets:
+        bet_doc = {
+            "user_id": user['_id'],
+            "lottery_id": request.lottery_id,
+            "lottery_name": game['name'],
+            "bet_type": bet['bet_type'],
+            "numbers": bet['numbers'],
+            "quantity": bet['quantity'],
+            "bet_amount": bet['bet_amount'],
+            "potential_win": bet['potential_win'],
+            "status": "pending",
+            "result_date": result_time_today.date().isoformat(),
+            "created_at": datetime.utcnow()
+        }
+        result = await db.bets.insert_one(bet_doc)
+        bet_ids.append(str(result.inserted_id))
+    
+    return {
+        "success": True, 
+        "bet_ids": bet_ids, 
+        "new_balance": new_balance,
+        "total_amount": total_amount,
+        "bet_count": len(validated_bets)
+    }
 
 @api_router.post("/bets/place")
 async def place_bet(request: PlaceBetRequest, user = Depends(get_current_user)):

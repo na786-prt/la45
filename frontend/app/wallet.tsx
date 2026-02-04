@@ -516,7 +516,7 @@ export default function WalletScreen() {
                       </View>
                     </TouchableOpacity>
 
-                    {upiSettings.upi_qr_base64 && (
+                    {upiSettings.upi_qr_base64 ? (
                       <View style={styles.qrSection}>
                         <Text style={[styles.qrLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
                           OR SCAN QR CODE:
@@ -528,6 +528,15 @@ export default function WalletScreen() {
                             resizeMode="contain"
                           />
                         </View>
+                      </View>
+                    ) : (
+                      <View style={styles.qrSection}>
+                        <Text style={[styles.qrLabel, fontsLoaded && { fontFamily: 'Rajdhani-Bold' }]}>
+                          QR CODE NOT AVAILABLE
+                        </Text>
+                        <Text style={styles.instructionText}>
+                          Please copy the UPI ID above to make payment
+                        </Text>
                       </View>
                     )}
 

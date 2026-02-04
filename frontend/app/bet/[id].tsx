@@ -64,6 +64,9 @@ export default function BetScreen() {
   const [errorDoubleBC, setErrorDoubleBC] = useState('');
   const [errorDoubleAC, setErrorDoubleAC] = useState('');
   const [errorTripleABC, setErrorTripleABC] = useState('');
+  const [errorSingleA, setErrorSingleA] = useState('');
+  const [errorSingleB, setErrorSingleB] = useState('');
+  const [errorSingleC, setErrorSingleC] = useState('');
 
   const glowAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -144,6 +147,16 @@ export default function BetScreen() {
     setTimeRemaining(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
   };
 
+  const validateSingle = (value: string): boolean => {
+    if (!value) {
+      return true; // Allow empty (user hasn't typed yet)
+    }
+    if (!/^[0-9]$/.test(value)) {
+      return false;
+    }
+    return true;
+  };
+
   const validateDouble = (value: string, setError: (msg: string) => void): boolean => {
     if (!value) {
       setError('Enter 2 digits!');
@@ -174,6 +187,20 @@ export default function BetScreen() {
     if (!numbers) {
       Alert.alert('Error', 'Please enter numbers');
       return;
+    }
+
+    // Validation for single digit
+    if (betType === 'single') {
+      if (!/^[0-9]$/.test(numbers)) {
+        if (position === 'singleA') setErrorSingleA('Must be 0-9');
+        if (position === 'singleB') setErrorSingleB('Must be 0-9');
+        if (position === 'singleC') setErrorSingleC('Must be 0-9');
+        return;
+      }
+      // Clear any previous error
+      if (position === 'singleA') setErrorSingleA('');
+      if (position === 'singleB') setErrorSingleB('');
+      if (position === 'singleC') setErrorSingleC('');
     }
 
     // Validation for double

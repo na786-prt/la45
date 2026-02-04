@@ -27,7 +27,31 @@ interface Game {
   cutoff_minutes_before: number;
   is_betting_open: boolean;
   cutoff_time: string;
+  countdown_seconds?: number;
 }
+
+// Skeleton component for loading states
+const SkeletonCard = ({ height, width, borderRadius = 8 }: { height: number; width: number; borderRadius?: number }) => {
+  const [opacity, setOpacity] = useState(0.3);
+  
+  useEffect(() => {
+    const animation = Animated.timing(
+      new Animated.Value(0.3),
+      { toValue: 0.7, duration: 800, useNativeDriver: true }
+    );
+    animation.start();
+    return () => animation.stop();
+  }, []);
+  
+  return (
+    <Animated.View
+      style={[
+        { height, width, borderRadius, backgroundColor: '#FFD700' },
+        { opacity }
+      ]}
+    />
+  );
+};
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -39,6 +63,7 @@ export default function HomeScreen() {
   const [appControl, setAppControl] = useState<any>(null);
   const [timers, setTimers] = useState<{ [key: string]: string }>({});
   const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Register service worker for PWA
   useServiceWorker();
@@ -62,6 +87,7 @@ export default function HomeScreen() {
   }, [games]);
 
   const loadData = async () => {
+    setIsLoading(true);
     try {
       const [gamesRes, balanceRes, controlRes] = await Promise.all([
         api.get('/games/active'),
@@ -78,6 +104,8 @@ export default function HomeScreen() {
         { text: 'Retry', onPress: () => loadData() },
         { text: 'Cancel', style: 'cancel' }
       ]);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -85,33 +113,42 @@ export default function HomeScreen() {
     const newTimers: { [key: string]: string } = {};
     
     games.forEach((game) => {
-      // Use backend-provided is_betting_open flag for betting status
-      if (!game.is_betting_open) {
-        // Check if result is declared (backend doesn't have this flag, assume based on time)
-        newTimers[game._id] = 'BETTING CLOSED';
-        return;
-      }
-      
-      // Parse cutoff_time from backend (format: HH:MM in IST)
-      if (game.cutoff_time) {
-        const now = new Date();
-        const [hours, minutes] = game.cutoff_time.split(':').map(Number);
-        
-        // Create cutoff time for today in local time
-        const cutoffTime = new Date();
-        cutoffTime.setHours(hours, minutes, 0, 0);
-        
-        if (now < cutoffTime) {
-          const diff = cutoffTime.getTime() - now.getTime();
-          const hrs = Math.floor(diff / (1000 * 60 * 60));
-          const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-          const secs = Math.floor((diff % (1000 * 60)) / 1000);
-          newTimers[game._id] = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        } else {
+      // Use backend-provided countdown_seconds for accurate countdown
+      if (game.countdown_seconds !== undefined) {
+        if (game.countdown_seconds <= 0) {
           newTimers[game._id] = 'BETTING CLOSED';
+        } else {
+          const hrs = Math.floor(game.countdown_seconds / 3600);
+          const mins = Math.floor((game.countdown_seconds % 3600) / 60);
+          const secs = game.countdown_seconds % 60;
+          newTimers[game._id] = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
         }
       } else {
-        newTimers[game._id] = 'LOADING...';
+        // Fallback to old logic if countdown_seconds not available
+        if (!game.is_betting_open) {
+          newTimers[game._id] = 'BETTING CLOSED';
+          return;
+        }
+        
+        if (game.cutoff_time) {
+          const now = new Date();
+          const [hours, minutes] = game.cutoff_time.split(':').map(Number);
+          
+          const cutoffTime = new Date();
+          cutoffTime.setHours(hours, minutes, 0, 0);
+          
+          if (now < cutoffTime) {
+            const diff = cutoffTime.getTime() - now.getTime();
+            const hrs = Math.floor(diff / (1000 * 60 * 60));
+            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((diff % (1000 * 60)) / 1000);
+            newTimers[game._id] = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+          } else {
+            newTimers[game._id] = 'BETTING CLOSED';
+          }
+        } else {
+          newTimers[game._id] = 'LOADING...';
+        }
       }
     });
     
@@ -287,12 +324,43 @@ export default function HomeScreen() {
             <View style={styles.scanLine} />
           </View>
 
-          {games.map((game, index) => {
-            const isOpen = game.is_betting_open;
-            const countdown = timers[game._id] || 'LOADING...';
-            
-            return (
-              <TouchableOpacity
+          {isLoading ? (
+            // Skeleton loading cards
+            Array.from({ length: 4 }).map((_, index) => (
+              <View key={index} style={styles.missionCard}>
+                <BlurView intensity={15} tint="dark" style={styles.missionBlur}>
+                  <LinearGradient
+                    colors={['rgba(50, 50, 50, 0.3)', 'rgba(30, 30, 30, 0.3)']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.missionGradient}
+                  >
+                    <View style={styles.missionContent}>
+                      <View style={styles.missionLeft}>
+                        <View style={styles.missionIcon}>
+                          <Text style={styles.missionIconText}>{String(index + 1).padStart(2, '0')}</Text>
+                        </View>
+                      </View>
+                      <View style={styles.missionMain}>
+                        <SkeletonCard height={20} width={100} borderRadius={4} />
+                        <SkeletonCard height={16} width={60} borderRadius={4} style={{ marginTop: 8 }} />
+                        <SkeletonCard height={24} width={120} borderRadius={4} style={{ marginTop: 8 }} />
+                      </View>
+                      <View style={styles.missionRight}>
+                        <SkeletonCard height={24} width={70} borderRadius={4} />
+                      </View>
+                    </View>
+                  </LinearGradient>
+                </BlurView>
+              </View>
+            ))
+          ) : (
+            games.map((game, index) => {
+              const isOpen = game.is_betting_open;
+              const countdown = timers[game._id] || 'LOADING...';
+              
+              return (
+                <TouchableOpacity
                 key={game._id}
                 style={styles.missionCard}
                 onPress={() => handleGamePress(game)}
@@ -370,8 +438,8 @@ export default function HomeScreen() {
                   </LinearGradient>
                 </BlurView>
               </TouchableOpacity>
-            );
-          })}
+            )})
+          )}
 
           <View style={{ height: 100 }} />
         </ScrollView>
